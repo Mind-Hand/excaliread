@@ -11,12 +11,28 @@ from typing import Optional
 
 class AIService:
     def __init__(self):
-        self.openai_client = AsyncOpenAI(
-            api_key=os.getenv("OPENAI_API_KEY")
-        )
-        self.anthropic_client = AsyncAnthropic(
-            api_key=os.getenv("ANTHROPIC_API_KEY")
-        )
+        # Configure OpenAI client with custom base URL
+        base_url = os.getenv("OPENAI_BASE_URL")
+        api_key = os.getenv("OPENAI_API_KEY")
+
+        if base_url:
+            self.openai_client = AsyncOpenAI(
+                api_key=api_key,
+                base_url=base_url
+            )
+        else:
+            self.openai_client = AsyncOpenAI(
+                api_key=api_key
+            )
+
+        self.openai_model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+
+        # Configure Anthropic client (optional)
+        anthropic_key = os.getenv("ANTHROPIC_API_KEY")
+        if anthropic_key and anthropic_key != "your_anthropic_api_key_here":
+            self.anthropic_client = AsyncAnthropic(api_key=anthropic_key)
+        else:
+            self.anthropic_client = None
 
     async def summarize(
         self,
@@ -35,7 +51,7 @@ class AIService:
 
         try:
             response = await self.openai_client.chat.completions.create(
-                model="gpt-4o-mini",  # Cost-effective model
+                model=self.openai_model,
                 messages=[{"role": "user", "content": prompt}],
                 max_tokens=max_length,
                 temperature=0.3,
@@ -65,7 +81,7 @@ class AIService:
 
         try:
             response = await self.openai_client.chat.completions.create(
-                model="gpt-4o",  # Better reasoning for Q&A
+                model=self.openai_model,
                 messages=[{"role": "user", "content": prompt}],
                 max_tokens=500,
                 temperature=0.5,
@@ -83,7 +99,7 @@ class AIService:
     ) -> str:
         """
         Translate text with context awareness
-        Uses Claude for better translation quality
+        Uses Claude if available, otherwise falls back to OpenAI
         """
         context_hint = f"\n\n背景信息: {context}" if context else ""
 
@@ -98,13 +114,23 @@ class AIService:
 译文:"""
 
         try:
-            response = await self.anthropic_client.messages.create(
-                model="claude-3-5-sonnet-20241022",
-                max_tokens=1000,
-                messages=[{"role": "user", "content": prompt}],
-            )
-
-            return response.content[0].text.strip()
+            # Use Anthropic if available (better translation quality)
+            if self.anthropic_client:
+                response = await self.anthropic_client.messages.create(
+                    model="claude-3-5-sonnet-20241022",
+                    max_tokens=1000,
+                    messages=[{"role": "user", "content": prompt}],
+                )
+                return response.content[0].text.strip()
+            else:
+                # Fallback to OpenAI
+                response = await self.openai_client.chat.completions.create(
+                    model=self.openai_model,
+                    messages=[{"role": "user", "content": prompt}],
+                    max_tokens=1000,
+                    temperature=0.3,
+                )
+                return response.choices[0].message.content.strip()
         except Exception as e:
             raise Exception(f"Translation failed: {str(e)}")
 

@@ -79,3 +79,13 @@ CREATE TRIGGER update_users_updated_at BEFORE UPDATE ON users
 -- Trigger for excalidraw_scenes table
 CREATE TRIGGER update_scenes_updated_at BEFORE UPDATE ON excalidraw_scenes
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- Insert default test user
+INSERT INTO users (id, username, email, password_hash)
+VALUES (
+    '00000000-0000-0000-0000-000000000001',
+    'testuser',
+    'test@excaliread.com',
+    '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewY5/SV3i4oHpwai'  -- password: 'test123'
+)
+ON CONFLICT (id) DO NOTHING;
