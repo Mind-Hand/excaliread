@@ -103,7 +103,7 @@ excaliread/
 
 ## ✨ 核心功能 (MVP)
 
-### 已完成
+### 已完成 ✅
 - ✅ 项目结构搭建
 - ✅ PostgreSQL 数据库配置
 - ✅ Python 后端框架 (FastAPI)
@@ -111,18 +111,24 @@ excaliread/
 - ✅ 类型定义 (PDFPageImageElement, AnnotationCardElement)
 - ✅ PDF 加载工具 (PDF.js 集成)
 - ✅ 坐标映射工具
-- ✅ AI 服务 (摘要/问答/翻译)
+- ✅ AI 服务 (OpenAI 代理配置)
+- ✅ PDF 上传 API (去重、文本提取)
+- ✅ PDF 导入 UI 组件 (拖拽上传)
+- ✅ PDF 页面渲染到画布 (2x DPI)
+- ✅ 场景持久化 (自动保存到 PostgreSQL)
+- ✅ Excaliread 工具栏组件
+- ✅ PDF.js worker 配置
 
-### 进行中
-- 🔨 PDF 导入 UI 组件
-- 🔨 文字选择工具
-- 🔨 标注卡片创建器
-- 🔨 AI 功能集成
+### 进行中 🔨
+- 🔨 文字选择工具 (Week 2)
+- 🔨 标注卡片创建器 (Week 2)
+- 🔨 AI 功能集成 (Week 3)
 
-### 待开发
-- ⏳ 用户认证
-- ⏳ 场景持久化
-- ⏳ UI/UX 优化
+### 待开发 ⏳
+- ⏳ 用户认证 (Week 3)
+- ⏳ 知识图谱 (阶段 4)
+- ⏳ 间隔重复系统 (阶段 4)
+- ⏳ 社区功能 (阶段 2-3)
 
 ## 🛠️ 开发指南
 
@@ -185,12 +191,14 @@ psql -U liliangcai -d excaliread -f python-backend/db/init.sql
 
 查看完整计划: `/Users/admin/.claude/plans/nifty-mapping-kurzweil.md`
 
-### Week 1: PDF 导入和基础渲染 ✅
+### Week 1: PDF 导入和基础渲染 ✅ (已完成)
 - ✅ Day 1-2: 项目搭建
-- 🔨 Day 3-4: PDF 导入功能
-- ⏳ Day 5-7: PDF 渲染到画布
+- ✅ Day 3-4: PDF 导入功能
+- ✅ Day 5-7: PDF 渲染到画布和场景持久化
 
-### Week 2: 文字选择和标注系统
+**进度**: 100% (7/7 天) - Week 1 完成! 🎉
+
+### Week 2: 文字选择和标注系统 (下一步)
 - ⏳ Day 8-9: 自定义文字选择工具
 - ⏳ Day 10-11: 标注卡片创建
 - ⏳ Day 12-14: 标注管理
@@ -200,6 +208,8 @@ psql -U liliangcai -d excaliread -f python-backend/db/init.sql
 - ⏳ Day 17-18: AI 前端集成
 - ⏳ Day 19: 用户认证
 - ⏳ Day 20-21: 优化和测试
+
+**整体进度**: 33% (7/21 天)
 
 ## 🤝 贡献
 

@@ -142,8 +142,8 @@ export class PDFImporter {
 
       console.log(`Successfully imported ${elements.length} pages`);
 
-      // 6. Save scene to backend (optional)
-      // await this.saveScene(uploadResponse.id, elements, files);
+      // 6. Save scene to backend
+      await this.saveScene(uploadResponse.id, [...currentElements, ...elements], files);
 
     } catch (error) {
       console.error("Failed to import PDF:", error);
@@ -172,14 +172,82 @@ export class PDFImporter {
   }
 
   /**
-   * Save scene to backend (optional for MVP)
+   * Save scene to backend
    */
   private async saveScene(
     pdfId: string,
     elements: any[],
     files: BinaryFiles
   ): Promise<void> {
-    // TODO: Implement scene saving
-    console.log("Scene saving not yet implemented");
+    try {
+      // Convert BinaryFiles to plain object
+      const filesObj: Record<string, any> = {};
+      for (const [id, file] of Object.entries(files)) {
+        filesObj[id] = {
+          id: file.id,
+          mimeType: file.mimeType,
+          dataURL: file.dataURL,
+          created: file.created,
+        };
+      }
+
+      const response = await fetch(`${API_BASE_URL}/scenes/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          pdf_id: pdfId,
+          elements: elements,
+          files: filesObj,
+          app_state: {},
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.detail || "Failed to save scene");
+      }
+
+      console.log("Scene saved successfully");
+    } catch (error) {
+      console.warn("Failed to save scene:", error);
+      // Don't throw - saving is optional, import can still succeed
+    }
   }
+
+  /**
+   * Load existing scene for a PDF
+   */
+  async loadScene(pdfId: string): Promise<void> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/scenes/${pdfId}`);
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          console.log("No existing scene found");
+          return;
+        }
+        throw new Error("Failed to load scene");
+      }
+
+      const data = await response.json();
+
+      // Restore elements and files
+      this.excalidrawAPI.updateScene({
+        elements: data.elements,
+      });
+
+      // Restore files
+      const files: BinaryFiles = {};
+      for (const [id, fileData] of Object.entries(data.files || {})) {
+        files[id] = fileData as any;
+      }
+      this.excalidrawAPI.addFiles(Object.values(files));
+
+      console.log("Scene loaded successfully");
+    } catch (error) {
+      console.error("Failed to load scene:", error);
+      throw error;
+    }
 }
