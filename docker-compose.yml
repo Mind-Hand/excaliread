@@ -18,6 +18,48 @@ services:
       - ./package.json:/opt/node_app/package.json
       - ./yarn.lock:/opt/node_app/yarn.lock
       - notused:/opt/node_app/app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # PostgreSQL Database for Excaliread
+  postgres:
+    image: postgres:16-alpine
+    container_name: excaliread-postgres
+    environment:
+      POSTGRES_USER: liliangcai
+      POSTGRES_PASSWORD: "775277"
+      POSTGRES_DB: excaliread
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U liliangcai -d excaliread"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Python Backend (Optional - can run locally with uvicorn)
+  backend:
+    build:
+      context: ./python-backend
+      dockerfile: Dockerfile
+    container_name: excaliread-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://liliangcai:775277@postgres:5432/excaliread
+      - ENVIRONMENT=development
+    env_file:
+      - ./python-backend/.env
+    volumes:
+      - ./python-backend:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
 volumes:
   notused:
+  postgres_data:

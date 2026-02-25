@@ -1,0 +1,33 @@
+{
+  "name": "@excalidraw/excalidraw-pdf",
+  "version": "0.1.0",
+  "description": "PDF reading and annotation capabilities for Excalidraw",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "build:watch": "tsc --watch",
+    "test": "vitest"
+  },
+  "keywords": [
+    "excalidraw",
+    "pdf",
+    "annotation",
+    "reading"
+  ],
+  "author": "Excaliread Team",
+  "license": "MIT",
+  "dependencies": {
+    "pdfjs-dist": "^4.0.379",
+    "nanoid": "^3.3.4"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.0.6"
+  },
+  "peerDependencies": {
+    "@excalidraw/excalidraw": "*",
+    "react": "^19.0.0"
+  }
+}
