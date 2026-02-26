@@ -1,4 +1,4 @@
-import "@excalidraw/utils/test-utils";
+import "@excaliread/utils/test-utils";
 
 import {
   curve,

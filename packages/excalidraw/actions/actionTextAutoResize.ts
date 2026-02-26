@@ -1,11 +1,11 @@
-import { getFontString } from "@excalidraw/common";
+import { getFontString } from "@excaliread/common";
 
-import { newElementWith } from "@excalidraw/element";
-import { measureText } from "@excalidraw/element";
+import { newElementWith } from "@excaliread/element";
+import { measureText } from "@excaliread/element";
 
-import { isTextElement } from "@excalidraw/element";
+import { isTextElement } from "@excaliread/element";
 
-import { CaptureUpdateAction } from "@excalidraw/element";
+import { CaptureUpdateAction } from "@excaliread/element";
 
 import { getSelectedElements } from "../scene";
 

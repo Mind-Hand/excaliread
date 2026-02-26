@@ -4,7 +4,7 @@ import {
   supported as nativeFileSystemSupported,
 } from "browser-fs-access";
 
-import { EVENT, MIME_TYPES, debounce } from "@excalidraw/common";
+import { EVENT, MIME_TYPES, debounce } from "@excaliread/common";
 
 import { AbortError } from "../errors";
 

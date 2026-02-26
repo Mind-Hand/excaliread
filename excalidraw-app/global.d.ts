@@ -1,5 +1,5 @@
-import "@excalidraw/excalidraw/global";
-import "@excalidraw/excalidraw/css";
+import "@excaliread/excalidraw/global";
+import "@excaliread/excalidraw/css";
 
 interface Window {
   __EXCALIDRAW_SHA__: string | undefined;

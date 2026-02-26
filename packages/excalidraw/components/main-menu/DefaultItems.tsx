@@ -1,8 +1,8 @@
 import clsx from "clsx";
 
-import { THEME } from "@excalidraw/common";
+import { THEME } from "@excaliread/common";
 
-import type { Theme } from "@excalidraw/element/types";
+import type { Theme } from "@excaliread/element/types";
 
 import {
   actionClearCanvas,

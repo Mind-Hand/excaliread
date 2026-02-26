@@ -1,4 +1,4 @@
-import { toIterable } from "@excalidraw/common";
+import { toIterable } from "@excaliread/common";
 
 import { isInvisiblySmallElement } from "./sizeHelpers";
 

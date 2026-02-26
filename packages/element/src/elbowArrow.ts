@@ -11,7 +11,7 @@ import {
   vectorScale,
   type GlobalPoint,
   type LocalPoint,
-} from "@excalidraw/math";
+} from "@excaliread/math";
 
 import {
   type Bounds,
@@ -21,9 +21,9 @@ import {
   getSizeFromPoints,
   isDevEnv,
   arrayToMap,
-} from "@excalidraw/common";
+} from "@excaliread/common";
 
-import type { AppState } from "@excalidraw/excalidraw/types";
+import type { AppState } from "@excaliread/excalidraw/types";
 
 import {
   bindPointToSnapToElementOutline,

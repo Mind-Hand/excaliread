@@ -10,17 +10,17 @@ import {
   isTestEnv,
   MIME_TYPES,
   applyDarkModeFilter,
-} from "@excalidraw/common";
+} from "@excaliread/common";
 
 import {
   getTextFromElements,
   originalContainerCache,
   updateBoundElements,
   updateOriginalContainerCache,
-} from "@excalidraw/element";
+} from "@excaliread/element";
 
-import { LinearElementEditor } from "@excalidraw/element";
-import { bumpVersion } from "@excalidraw/element";
+import { LinearElementEditor } from "@excaliread/element";
+import { bumpVersion } from "@excaliread/element";
 import {
   getBoundTextElementId,
   getContainerElement,
@@ -31,22 +31,22 @@ import {
   computeContainerDimensionForBoundText,
   computeBoundTextPosition,
   getBoundTextElement,
-} from "@excalidraw/element";
-import { getTextWidth } from "@excalidraw/element";
-import { normalizeText } from "@excalidraw/element";
-import { wrapText } from "@excalidraw/element";
+} from "@excaliread/element";
+import { getTextWidth } from "@excaliread/element";
+import { normalizeText } from "@excaliread/element";
+import { wrapText } from "@excaliread/element";
 import {
   isArrowElement,
   isBoundToContainer,
   isTextElement,
-} from "@excalidraw/element";
+} from "@excaliread/element";
 
 import type {
   ExcalidrawElement,
   ExcalidrawLinearElement,
   ExcalidrawTextElementWithContainer,
   ExcalidrawTextElement,
-} from "@excalidraw/element/types";
+} from "@excaliread/element/types";
 
 import { actionSaveToActiveFile } from "../actions";
 

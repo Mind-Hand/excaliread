@@ -3,16 +3,14 @@
  */
 
 import * as pdfjs from "pdfjs-dist";
-import type {
-  PDFDocumentProxy,
-  PDFPageProxy,
-  PageViewport,
-} from "pdfjs-dist/types/src/display/api";
+// @ts-ignore — Vite-specific import suffix
+import pdfjsWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist/types/src/display/api";
+import type { PageViewport } from "pdfjs-dist/types/src/display/display_utils";
 import type { PDFTextItem, Rectangle } from "../types/elements";
 
-// Configure PDF.js worker
 if (typeof window !== "undefined") {
-  pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
+  pdfjs.GlobalWorkerOptions.workerSrc = pdfjsWorkerUrl;
 }
 
 /**

@@ -1,19 +1,19 @@
-import { clamp, round } from "@excalidraw/math";
+import { clamp, round } from "@excaliread/math";
 
-import { MIN_WIDTH_OR_HEIGHT } from "@excalidraw/common";
+import { MIN_WIDTH_OR_HEIGHT } from "@excaliread/common";
 import {
   MINIMAL_CROP_SIZE,
   getUncroppedWidthAndHeight,
-} from "@excalidraw/element";
-import { resizeSingleElement } from "@excalidraw/element";
-import { isImageElement } from "@excalidraw/element";
-import { isFrameLikeElement } from "@excalidraw/element";
-import { getElementsInResizingFrame } from "@excalidraw/element";
-import { replaceAllElementsInFrame } from "@excalidraw/element";
+} from "@excaliread/element";
+import { resizeSingleElement } from "@excaliread/element";
+import { isImageElement } from "@excaliread/element";
+import { isFrameLikeElement } from "@excaliread/element";
+import { getElementsInResizingFrame } from "@excaliread/element";
+import { replaceAllElementsInFrame } from "@excaliread/element";
 
-import type { ExcalidrawElement } from "@excalidraw/element/types";
+import type { ExcalidrawElement } from "@excaliread/element/types";
 
-import type { Scene } from "@excalidraw/element";
+import type { Scene } from "@excaliread/element";
 
 import DragInput from "./DragInput";
 import { getStepSizedValue, isPropertyEditable } from "./utils";

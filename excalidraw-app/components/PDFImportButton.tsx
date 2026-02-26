@@ -4,8 +4,10 @@
  */
 
 import React, { useState } from "react";
-import { PDFImportDialog } from "../PDFImporter";
-import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
+
+import type { ExcalidrawImperativeAPI } from "@excaliread/excalidraw/types";
+
+import { PDFImportDialog } from "./PDFImporter";
 
 interface PDFImportButtonProps {
   excalidrawAPI: ExcalidrawImperativeAPI;

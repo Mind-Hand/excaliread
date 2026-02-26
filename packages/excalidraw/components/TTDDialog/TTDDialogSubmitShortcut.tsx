@@ -1,4 +1,4 @@
-import { getShortcutKey } from "@excalidraw/excalidraw/shortcut";
+import { getShortcutKey } from "@excaliread/excalidraw/shortcut";
 
 export const TTDDialogSubmitShortcut = () => {
   return (

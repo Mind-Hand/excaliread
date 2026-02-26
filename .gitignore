@@ -22,8 +22,24 @@ package-lock.json
 yarn-debug.log*
 yarn-error.log*
 packages/excalidraw/types
+
+# Package build artifacts
+packages/*/src/*.js
+packages/*/src/*.d.ts
+packages/*/src/*.d.ts.map
+packages/*/*.js
+packages/*/*.d.ts
+packages/*/*.d.ts.map
+packages/*/tsconfig.tsbuildinfo
 coverage
 dev-dist
 html
 meta*.json
 .claude
+venv
+  
+# compiled python files
+*.py[co]
+__pycache__/
+log/
+*.env

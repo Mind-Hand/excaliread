@@ -19,16 +19,18 @@
     "jsx": "react-jsx",
     "baseUrl": ".",
     "paths": {
-      "@excalidraw/common": ["./packages/common/src/index.ts"],
-      "@excalidraw/common/*": ["./packages/common/src/*"],
-      "@excalidraw/excalidraw": ["./packages/excalidraw/index.tsx"],
-      "@excalidraw/excalidraw/*": ["./packages/excalidraw/*"],
-      "@excalidraw/element": ["./packages/element/src/index.ts"],
-      "@excalidraw/element/*": ["./packages/element/src/*"],
-      "@excalidraw/math": ["./packages/math/src/index.ts"],
-      "@excalidraw/math/*": ["./packages/math/src/*"],
-      "@excalidraw/utils": ["./packages/utils/src/index.ts"],
-      "@excalidraw/utils/*": ["./packages/utils/src/*"]
+      "@excaliread/common": ["./packages/common/src/index.ts"],
+      "@excaliread/common/*": ["./packages/common/src/*"],
+      "@excaliread/excalidraw": ["./packages/excalidraw/index.tsx"],
+      "@excaliread/excalidraw/*": ["./packages/excalidraw/*"],
+      "@excaliread/element": ["./packages/element/src/index.ts"],
+      "@excaliread/element/*": ["./packages/element/src/*"],
+      "@excaliread/math": ["./packages/math/src/index.ts"],
+      "@excaliread/math/*": ["./packages/math/src/*"],
+      "@excaliread/utils": ["./packages/utils/src/index.ts"],
+      "@excaliread/utils/*": ["./packages/utils/src/*"],
+      "@excaliread/excalidraw-pdf": ["./packages/excalidraw-pdf/src/index.ts"],
+      "@excaliread/excalidraw-pdf/*": ["./packages/excalidraw-pdf/src/*"]
     }
   },
   "include": ["packages", "excalidraw-app"],

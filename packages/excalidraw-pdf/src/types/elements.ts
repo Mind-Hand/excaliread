@@ -7,7 +7,7 @@ import type {
   ExcalidrawImageElement,
   ExcalidrawTextElement,
   ExcalidrawElement,
-} from "@excalidraw/excalidraw/types";
+} from "@excaliread/element/types";
 
 /**
  * Rectangle type for bounds

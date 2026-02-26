@@ -1,21 +1,21 @@
-import { ARROW_TYPE } from "@excalidraw/common";
-import { pointFrom } from "@excalidraw/math";
-import { Excalidraw } from "@excalidraw/excalidraw";
-import { actionSelectAll } from "@excalidraw/excalidraw/actions";
-import { actionDuplicateSelection } from "@excalidraw/excalidraw/actions/actionDuplicateSelection";
-import { API } from "@excalidraw/excalidraw/tests/helpers/api";
-import { Pointer, UI } from "@excalidraw/excalidraw/tests/helpers/ui";
+import { ARROW_TYPE } from "@excaliread/common";
+import { pointFrom } from "@excaliread/math";
+import { Excalidraw } from "@excaliread/excalidraw";
+import { actionSelectAll } from "@excaliread/excalidraw/actions";
+import { actionDuplicateSelection } from "@excaliread/excalidraw/actions/actionDuplicateSelection";
+import { API } from "@excaliread/excalidraw/tests/helpers/api";
+import { Pointer, UI } from "@excaliread/excalidraw/tests/helpers/ui";
 import {
   act,
   fireEvent,
   GlobalTestState,
   queryByTestId,
   render,
-} from "@excalidraw/excalidraw/tests/test-utils";
-import "@excalidraw/utils/test-utils";
-import { bindBindingElement } from "@excalidraw/element";
+} from "@excaliread/excalidraw/tests/test-utils";
+import "@excaliread/utils/test-utils";
+import { bindBindingElement } from "@excaliread/element";
 
-import type { LocalPoint } from "@excalidraw/math";
+import type { LocalPoint } from "@excaliread/math";
 
 import { Scene } from "../src/Scene";
 

@@ -1,16 +1,16 @@
-import { pointFrom, pointRotateRads } from "@excalidraw/math";
+import { pointFrom, pointRotateRads } from "@excaliread/math";
 
-import { MIME_TYPES } from "@excalidraw/common";
-import { getElementAbsoluteCoords } from "@excalidraw/element";
-import { hitElementBoundingBox } from "@excalidraw/element";
+import { MIME_TYPES } from "@excaliread/common";
+import { getElementAbsoluteCoords } from "@excaliread/element";
+import { hitElementBoundingBox } from "@excaliread/element";
 
-import type { GlobalPoint, Radians } from "@excalidraw/math";
+import type { GlobalPoint, Radians } from "@excaliread/math";
 
-import type { Bounds } from "@excalidraw/common";
+import type { Bounds } from "@excaliread/common";
 import type {
   ElementsMap,
   NonDeletedExcalidrawElement,
-} from "@excalidraw/element/types";
+} from "@excaliread/element/types";
 
 import type { AppState, UIAppState } from "../../types";
 

@@ -1,14 +1,14 @@
-import { getVisibleElements } from "@excalidraw/element";
+import { getVisibleElements } from "@excaliread/element";
 import {
   sceneCoordsToViewportCoords,
   viewportCoordsToSceneCoords,
-} from "@excalidraw/common";
+} from "@excaliread/common";
 
-import { getClosestElementBounds } from "@excalidraw/element";
+import { getClosestElementBounds } from "@excaliread/element";
 
-import { getCommonBounds } from "@excalidraw/element";
+import { getCommonBounds } from "@excaliread/element";
 
-import type { ExcalidrawElement } from "@excalidraw/element/types";
+import type { ExcalidrawElement } from "@excaliread/element/types";
 
 import type { AppState, Offsets, PointerCoords, Zoom } from "../types";
 

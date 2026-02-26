@@ -1,17 +1,17 @@
 import {
   DEFAULT_TRANSFORM_HANDLE_SPACING,
   type EditorInterface,
-} from "@excalidraw/common";
+} from "@excaliread/common";
 
-import { pointFrom, pointRotateRads } from "@excalidraw/math";
+import { pointFrom, pointRotateRads } from "@excaliread/math";
 
-import type { Radians } from "@excalidraw/math";
+import type { Radians } from "@excaliread/math";
 
 import type {
   InteractiveCanvasAppState,
   Zoom,
-} from "@excalidraw/excalidraw/types";
-import type { Bounds } from "@excalidraw/common";
+} from "@excaliread/excalidraw/types";
+import type { Bounds } from "@excaliread/common";
 
 import { getElementAbsoluteCoords } from "./bounds";
 import {

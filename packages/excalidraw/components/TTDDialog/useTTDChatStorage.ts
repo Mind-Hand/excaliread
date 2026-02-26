@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { randomId } from "@excalidraw/common";
+import { randomId } from "@excaliread/common";
 
 import { atom, useAtom } from "../../editor-jotai";
 

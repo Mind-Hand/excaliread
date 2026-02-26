@@ -65,7 +65,9 @@ async def upload_pdf(
         text_content = {}
         for i, page in enumerate(pdf_reader.pages):
             try:
-                text = page.extract_text()
+                text = page.extract_text() or ""
+                # Remove null bytes which PostgreSQL cannot store in text/JSON columns
+                text = text.replace("\x00", "")
                 text_content[i] = text
             except Exception as e:
                 # If text extraction fails for a page, store empty string

@@ -1,23 +1,23 @@
 /* eslint-disable no-lone-blocks */
 import { generateKeyBetween } from "fractional-indexing";
 
-import { arrayToMap } from "@excalidraw/common";
+import { arrayToMap } from "@excaliread/common";
 
 import {
   syncInvalidIndices,
   syncMovedIndices,
   validateFractionalIndices,
-} from "@excalidraw/element";
+} from "@excaliread/element";
 
-import { deepCopyElement } from "@excalidraw/element";
+import { deepCopyElement } from "@excaliread/element";
 
-import { API } from "@excalidraw/excalidraw/tests/helpers/api";
+import { API } from "@excaliread/excalidraw/tests/helpers/api";
 
 import type {
   ElementsMap,
   ExcalidrawElement,
   FractionalIndex,
-} from "@excalidraw/element/types";
+} from "@excaliread/element/types";
 
 import { InvalidFractionalIndexError } from "../src/fractionalIndex";
 

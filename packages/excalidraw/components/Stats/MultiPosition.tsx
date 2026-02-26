@@ -1,13 +1,13 @@
-import { pointFrom, pointRotateRads } from "@excalidraw/math";
+import { pointFrom, pointRotateRads } from "@excaliread/math";
 import { useMemo } from "react";
 
-import { isTextElement } from "@excalidraw/element";
+import { isTextElement } from "@excaliread/element";
 
-import { getCommonBounds } from "@excalidraw/element";
+import { getCommonBounds } from "@excaliread/element";
 
-import type { ElementsMap, ExcalidrawElement } from "@excalidraw/element/types";
+import type { ElementsMap, ExcalidrawElement } from "@excaliread/element/types";
 
-import type { Scene } from "@excalidraw/element";
+import type { Scene } from "@excaliread/element";
 
 import StatsDragInput from "./DragInput";
 import {

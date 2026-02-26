@@ -1,14 +1,14 @@
-import { isElementInViewport } from "@excalidraw/element";
+import { isElementInViewport } from "@excaliread/element";
 
-import { memoize, toBrandedType } from "@excalidraw/common";
+import { memoize, toBrandedType } from "@excaliread/common";
 
 import type {
   ExcalidrawElement,
   NonDeletedElementsMap,
   NonDeletedExcalidrawElement,
-} from "@excalidraw/element/types";
+} from "@excaliread/element/types";
 
-import type { Scene } from "@excalidraw/element";
+import type { Scene } from "@excaliread/element";
 
 import { renderStaticSceneThrottled } from "../renderer/staticScene";
 

@@ -1,6 +1,6 @@
-import { MAX_ZOOM, MIN_ZOOM } from "@excalidraw/common";
+import { MAX_ZOOM, MIN_ZOOM } from "@excaliread/common";
 
-import { clamp, round } from "@excalidraw/math";
+import { clamp, round } from "@excaliread/math";
 
 import type { NormalizedZoomValue } from "../types";
 

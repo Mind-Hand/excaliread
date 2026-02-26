@@ -1,5 +1,5 @@
 {
-  "name": "excalidraw-app",
+  "name": "excaliread-app",
   "version": "1.0.0",
   "private": true,
   "homepage": ".",
@@ -39,7 +39,7 @@
     "uqr": "0.1.2",
     "vite-plugin-html": "3.2.2"
   },
-  "prettier": "@excalidraw/prettier-config",
+  "prettier": "@excaliread/prettier-config",
   "scripts": {
     "build-node": "node ./scripts/build-node.js",
     "build:app:docker": "cross-env VITE_APP_DISABLE_SENTRY=true vite build",

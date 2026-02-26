@@ -70,7 +70,7 @@ const TTDDialogBase = withInternalFallback(
     const [mermaidToExcalidrawLib, setMermaidToExcalidrawLib] =
       useState<MermaidToExcalidrawLibProps>({
         loaded: false,
-        api: import("@excalidraw/mermaid-to-excalidraw"),
+        api: import("@excaliread/mermaid-to-excalidraw"),
       });
 
     useEffect(() => {

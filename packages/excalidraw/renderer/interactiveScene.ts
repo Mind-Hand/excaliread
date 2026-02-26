@@ -7,7 +7,7 @@ import {
   type Radians,
   bezierEquation,
   pointRotateRads,
-} from "@excalidraw/math";
+} from "@excaliread/math";
 
 import {
   arrayToMap,
@@ -17,7 +17,7 @@ import {
   getFeatureFlag,
   invariant,
   THEME,
-} from "@excalidraw/common";
+} from "@excaliread/common";
 
 import {
   deconstructDiamondElement,
@@ -45,27 +45,27 @@ import {
   HEADING_DOWN,
   HEADING_LEFT,
   HEADING_UP,
-} from "@excalidraw/element";
+} from "@excaliread/element";
 
-import { renderSelectionElement } from "@excalidraw/element";
+import { renderSelectionElement } from "@excaliread/element";
 
 import {
   getElementsInGroup,
   getSelectedGroupIds,
   isSelectedViaGroup,
   selectGroupsFromGivenElements,
-} from "@excalidraw/element";
+} from "@excaliread/element";
 
-import { getCommonBounds, getElementAbsoluteCoords } from "@excalidraw/element";
+import { getCommonBounds, getElementAbsoluteCoords } from "@excaliread/element";
 import {
   getGlobalFixedPointForBindableElement,
   isFocusPointVisible,
-} from "@excalidraw/element";
+} from "@excaliread/element";
 
 import type {
   TransformHandles,
   TransformHandleType,
-} from "@excalidraw/element";
+} from "@excaliread/element";
 
 import type {
   ElementsMap,
@@ -79,7 +79,7 @@ import type {
   GroupId,
   NonDeleted,
   NonDeletedSceneElementsMap,
-} from "@excalidraw/element/types";
+} from "@excaliread/element/types";
 
 import { renderSnaps } from "../renderer/renderSnaps";
 import { roundRect } from "../renderer/roundRect";

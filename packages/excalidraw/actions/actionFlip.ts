@@ -1,14 +1,14 @@
-import { getNonDeletedElements } from "@excalidraw/element";
-import { bindOrUnbindBindingElements } from "@excalidraw/element";
-import { getCommonBoundingBox } from "@excalidraw/element";
-import { newElementWith } from "@excalidraw/element";
-import { deepCopyElement } from "@excalidraw/element";
-import { resizeMultipleElements } from "@excalidraw/element";
-import { isArrowElement, isElbowArrow } from "@excalidraw/element";
-import { updateFrameMembershipOfSelectedElements } from "@excalidraw/element";
-import { CODES, KEYS, arrayToMap } from "@excalidraw/common";
+import { getNonDeletedElements } from "@excaliread/element";
+import { bindOrUnbindBindingElements } from "@excaliread/element";
+import { getCommonBoundingBox } from "@excaliread/element";
+import { newElementWith } from "@excaliread/element";
+import { deepCopyElement } from "@excaliread/element";
+import { resizeMultipleElements } from "@excaliread/element";
+import { isArrowElement, isElbowArrow } from "@excaliread/element";
+import { updateFrameMembershipOfSelectedElements } from "@excaliread/element";
+import { CODES, KEYS, arrayToMap } from "@excaliread/common";
 
-import { CaptureUpdateAction } from "@excalidraw/element";
+import { CaptureUpdateAction } from "@excaliread/element";
 
 import type {
   ExcalidrawArrowElement,
@@ -16,7 +16,7 @@ import type {
   ExcalidrawElement,
   NonDeleted,
   NonDeletedSceneElementsMap,
-} from "@excalidraw/element/types";
+} from "@excaliread/element/types";
 
 import { getSelectedElements } from "../scene";
 

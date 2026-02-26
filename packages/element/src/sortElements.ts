@@ -1,4 +1,4 @@
-import { arrayToMapWithIndex } from "@excalidraw/common";
+import { arrayToMapWithIndex } from "@excaliread/common";
 
 import type { ExcalidrawElement } from "./types";
 

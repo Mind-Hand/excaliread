@@ -1,5 +1,5 @@
 {
-  "name": "@excalidraw/element",
+  "name": "@excaliread/element",
   "version": "0.18.0",
   "type": "module",
   "types": "./dist/types/element/src/index.d.ts",
@@ -28,14 +28,14 @@
   "files": [
     "dist/*"
   ],
-  "description": "Excalidraw elements-related logic",
+  "description": "Excaliread elements-related logic",
   "publishConfig": {
     "access": "public"
   },
   "license": "MIT",
   "keywords": [
-    "excalidraw",
-    "excalidraw-utils"
+    "excaliread",
+    "excaliread-utils"
   ],
   "browserslist": {
     "production": [
@@ -56,14 +56,14 @@
       "last 1 safari version"
     ]
   },
-  "bugs": "https://github.com/excalidraw/excalidraw/issues",
-  "repository": "https://github.com/excalidraw/excalidraw",
+  "bugs": "https://github.com/Mind-Hand/excaliread/issues",
+  "repository": "https://github.com/Mind-Hand/excaliread",
   "scripts": {
     "gen:types": "rimraf types && tsc",
     "build:esm": "rimraf dist && node ../../scripts/buildBase.js && yarn gen:types"
   },
   "dependencies": {
-    "@excalidraw/common": "0.18.0",
-    "@excalidraw/math": "0.18.0"
+    "@excaliread/common": "0.18.0",
+    "@excaliread/math": "0.18.0"
   }
 }

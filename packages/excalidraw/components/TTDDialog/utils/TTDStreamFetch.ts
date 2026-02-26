@@ -1,9 +1,9 @@
-import { RequestError } from "@excalidraw/excalidraw/errors";
+import { RequestError } from "@excaliread/excalidraw/errors";
 
 import type {
   LLMMessage,
   TTTDDialog,
-} from "@excalidraw/excalidraw/components/TTDDialog/types";
+} from "@excaliread/excalidraw/components/TTDDialog/types";
 
 interface RateLimitInfo {
   rateLimit?: number;

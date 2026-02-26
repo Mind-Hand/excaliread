@@ -1,8 +1,8 @@
-import { API } from "@excalidraw/excalidraw/tests/helpers/api";
+import { API } from "@excaliread/excalidraw/tests/helpers/api";
 
-import type { ObservedAppState } from "@excalidraw/excalidraw/types";
-import type { LinearElementEditor } from "@excalidraw/element";
-import type { SceneElementsMap } from "@excalidraw/element/types";
+import type { ObservedAppState } from "@excaliread/excalidraw/types";
+import type { LinearElementEditor } from "@excaliread/element";
+import type { SceneElementsMap } from "@excaliread/element/types";
 
 import { AppStateDelta, Delta, ElementsDelta } from "../src/delta";
 

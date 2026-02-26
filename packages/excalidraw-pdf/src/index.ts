@@ -1,5 +1,5 @@
 /**
- * @excalidraw/excalidraw-pdf
+ * @excaliread/excalidraw-pdf
  * PDF reading and annotation capabilities for Excalidraw
  */
 

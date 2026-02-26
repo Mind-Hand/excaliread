@@ -1,7 +1,7 @@
 import { queryByText } from "@testing-library/react";
 
-import { pointFrom } from "@excalidraw/math";
-import { getOriginalContainerHeightFromCache } from "@excalidraw/element";
+import { pointFrom } from "@excaliread/math";
+import { getOriginalContainerHeightFromCache } from "@excaliread/element";
 
 import {
   CODES,
@@ -12,12 +12,12 @@ import {
   THEME,
   VERTICAL_ALIGN,
   applyDarkModeFilter,
-} from "@excalidraw/common";
+} from "@excaliread/common";
 
 import type {
   ExcalidrawTextElement,
   ExcalidrawTextElementWithContainer,
-} from "@excalidraw/element/types";
+} from "@excaliread/element/types";
 
 import { Excalidraw } from "../index";
 import { API } from "../tests/helpers/api";

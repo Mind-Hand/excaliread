@@ -1,15 +1,15 @@
-import { degreesToRadians, radiansToDegrees } from "@excalidraw/math";
+import { degreesToRadians, radiansToDegrees } from "@excaliread/math";
 
-import { getBoundTextElement } from "@excalidraw/element";
-import { isArrowElement, isElbowArrow } from "@excalidraw/element";
+import { getBoundTextElement } from "@excaliread/element";
+import { isArrowElement, isElbowArrow } from "@excaliread/element";
 
-import { updateBindings } from "@excalidraw/element";
+import { updateBindings } from "@excaliread/element";
 
-import type { Degrees } from "@excalidraw/math";
+import type { Degrees } from "@excaliread/math";
 
-import type { ExcalidrawElement } from "@excalidraw/element/types";
+import type { ExcalidrawElement } from "@excaliread/element/types";
 
-import type { Scene } from "@excalidraw/element";
+import type { Scene } from "@excaliread/element";
 
 import { angleIcon } from "../icons";
 

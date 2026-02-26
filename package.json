@@ -1,6 +1,6 @@
 {
   "private": true,
-  "name": "excalidraw-monorepo",
+  "name": "excaliread-monorepo",
   "packageManager": "yarn@1.22.22",
   "workspaces": [
     "excalidraw-app",
@@ -47,7 +47,7 @@
     "node": ">=18.0.0"
   },
   "homepage": ".",
-  "prettier": "@excalidraw/prettier-config",
+  "prettier": "@excaliread/prettier-config",
   "scripts": {
     "build-node": "node ./scripts/build-node.js",
     "build:app:docker": "yarn --cwd ./excalidraw-app build:app:docker",
@@ -92,7 +92,7 @@
     "strip-ansi": "6.0.1"
   },
   "dependencies": {
-    "@excalidraw/excalidraw": "0.18.0",
+    "@excaliread/excalidraw": "0.18.0",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   }

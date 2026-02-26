@@ -1,10 +1,10 @@
-import { ROUNDNESS, assertNever } from "@excalidraw/common";
+import { ROUNDNESS, assertNever } from "@excaliread/common";
 
-import { pointsEqual } from "@excalidraw/math";
+import { pointsEqual } from "@excaliread/math";
 
-import type { ElementOrToolType } from "@excalidraw/excalidraw/types";
+import type { ElementOrToolType } from "@excaliread/excalidraw/types";
 
-import type { MarkNonNullable } from "@excalidraw/common/utility-types";
+import type { MarkNonNullable } from "@excaliread/common/utility-types";
 
 import type {
   ExcalidrawElement,

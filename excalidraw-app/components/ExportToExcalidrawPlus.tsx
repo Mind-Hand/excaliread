@@ -2,28 +2,28 @@ import React from "react";
 import { uploadBytes, ref } from "firebase/storage";
 import { nanoid } from "nanoid";
 
-import { trackEvent } from "@excalidraw/excalidraw/analytics";
-import { Card } from "@excalidraw/excalidraw/components/Card";
-import { ExcalidrawLogo } from "@excalidraw/excalidraw/components/ExcalidrawLogo";
-import { ToolButton } from "@excalidraw/excalidraw/components/ToolButton";
-import { MIME_TYPES, getFrame } from "@excalidraw/common";
+import { trackEvent } from "@excaliread/excalidraw/analytics";
+import { Card } from "@excaliread/excalidraw/components/Card";
+import { ExcalidrawLogo } from "@excaliread/excalidraw/components/ExcalidrawLogo";
+import { ToolButton } from "@excaliread/excalidraw/components/ToolButton";
+import { MIME_TYPES, getFrame } from "@excaliread/common";
 import {
   encryptData,
   generateEncryptionKey,
-} from "@excalidraw/excalidraw/data/encryption";
-import { serializeAsJSON } from "@excalidraw/excalidraw/data/json";
-import { isInitializedImageElement } from "@excalidraw/element";
-import { useI18n } from "@excalidraw/excalidraw/i18n";
+} from "@excaliread/excalidraw/data/encryption";
+import { serializeAsJSON } from "@excaliread/excalidraw/data/json";
+import { isInitializedImageElement } from "@excaliread/element";
+import { useI18n } from "@excaliread/excalidraw/i18n";
 
 import type {
   FileId,
   NonDeletedExcalidrawElement,
-} from "@excalidraw/element/types";
+} from "@excaliread/element/types";
 import type {
   AppState,
   BinaryFileData,
   BinaryFiles,
-} from "@excalidraw/excalidraw/types";
+} from "@excaliread/excalidraw/types";
 
 import { FILE_UPLOAD_MAX_BYTES } from "../app_constants";
 import { encodeFilesForUpload } from "../data/FileManager";

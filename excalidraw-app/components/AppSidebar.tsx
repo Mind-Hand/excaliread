@@ -1,10 +1,10 @@
-import { DefaultSidebar, Sidebar, THEME } from "@excalidraw/excalidraw";
+import { DefaultSidebar, Sidebar, THEME } from "@excaliread/excalidraw";
 import {
   messageCircleIcon,
   presentationIcon,
-} from "@excalidraw/excalidraw/components/icons";
-import { LinkButton } from "@excalidraw/excalidraw/components/LinkButton";
-import { useUIAppState } from "@excalidraw/excalidraw/context/ui-appState";
+} from "@excaliread/excalidraw/components/icons";
+import { LinkButton } from "@excaliread/excalidraw/components/LinkButton";
+import { useUIAppState } from "@excaliread/excalidraw/context/ui-appState";
 
 import "./AppSidebar.scss";
 

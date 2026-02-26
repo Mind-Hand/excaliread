@@ -1,4 +1,4 @@
-import { pointFrom } from "@excalidraw/math";
+import { pointFrom } from "@excaliread/math";
 
 import {
   COLOR_PALETTE,
@@ -10,17 +10,17 @@ import {
   randomId,
   isDevEnv,
   FONT_SIZES,
-} from "@excalidraw/common";
+} from "@excaliread/common";
 
 import {
   newTextElement,
   newLinearElement,
   newElement,
-} from "@excalidraw/element";
+} from "@excaliread/element";
 
-import type { Radians } from "@excalidraw/math";
+import type { Radians } from "@excaliread/math";
 
-import type { NonDeletedExcalidrawElement } from "@excalidraw/element/types";
+import type { NonDeletedExcalidrawElement } from "@excaliread/element/types";
 
 export type ChartElements = readonly NonDeletedExcalidrawElement[];
 

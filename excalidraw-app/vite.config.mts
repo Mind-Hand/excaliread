@@ -24,55 +24,69 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: [
         {
-          find: /^@excalidraw\/common$/,
+          find: /^@excaliread\/excalidraw-pdf$/,
+          replacement: path.resolve(
+            __dirname,
+            "../packages/excalidraw-pdf/src/index.ts",
+          ),
+        },
+        {
+          find: /^@excaliread\/excalidraw-pdf\/(.*?)/,
+          replacement: path.resolve(
+            __dirname,
+            "../packages/excalidraw-pdf/src/$1",
+          ),
+        },
+        {
+          find: /^@excaliread\/common$/,
           replacement: path.resolve(
             __dirname,
             "../packages/common/src/index.ts",
           ),
         },
         {
-          find: /^@excalidraw\/common\/(.*?)/,
+          find: /^@excaliread\/common\/(.*?)/,
           replacement: path.resolve(__dirname, "../packages/common/src/$1"),
         },
         {
-          find: /^@excalidraw\/element$/,
+          find: /^@excaliread\/element$/,
           replacement: path.resolve(
             __dirname,
             "../packages/element/src/index.ts",
           ),
         },
         {
-          find: /^@excalidraw\/element\/(.*?)/,
+          find: /^@excaliread\/element\/(.*?)/,
           replacement: path.resolve(__dirname, "../packages/element/src/$1"),
         },
         {
-          find: /^@excalidraw\/excalidraw$/,
+          find: /^@excaliread\/excalidraw$/,
           replacement: path.resolve(
             __dirname,
             "../packages/excalidraw/index.tsx",
           ),
         },
         {
-          find: /^@excalidraw\/excalidraw\/(.*?)/,
+          find: /^@excaliread\/excalidraw\/(.*?)/,
           replacement: path.resolve(__dirname, "../packages/excalidraw/$1"),
         },
         {
-          find: /^@excalidraw\/math$/,
+          find: /^@excaliread\/math$/,
           replacement: path.resolve(__dirname, "../packages/math/src/index.ts"),
         },
         {
-          find: /^@excalidraw\/math\/(.*?)/,
+          find: /^@excaliread\/math\/(.*?)/,
           replacement: path.resolve(__dirname, "../packages/math/src/$1"),
         },
         {
-          find: /^@excalidraw\/utils$/,
+          find: /^@excaliread\/utils$/,
           replacement: path.resolve(
             __dirname,
             "../packages/utils/src/index.ts",
           ),
         },
         {
-          find: /^@excalidraw\/utils\/(.*?)/,
+          find: /^@excaliread\/utils\/(.*?)/,
           replacement: path.resolve(__dirname, "../packages/utils/src/$1"),
         },
       ],
@@ -103,7 +117,7 @@ export default defineConfig(({ mode }) => {
               return `locales/${id.substring(index + 8)}`;
             }
 
-            if (id.includes("@excalidraw/mermaid-to-excalidraw")) {
+            if (id.includes("@excaliread/mermaid-to-excalidraw")) {
               return "mermaid-to-excalidraw";
             }
           },
@@ -203,10 +217,10 @@ export default defineConfig(({ mode }) => {
           maximumFileSizeToCacheInBytes: 2.3 * 1024 ** 2, // 2.3MB
         },
         manifest: {
-          short_name: "Excalidraw",
-          name: "Excalidraw",
+          short_name: "Excaliread",
+          name: "Excaliread",
           description:
-            "Excalidraw is a whiteboard tool that lets you easily sketch diagrams that have a hand-drawn feel to them.",
+            "Excaliread is a whiteboard tool that lets you easily sketch diagrams that have a hand-drawn feel to them.",
           icons: [
             {
               src: "android-chrome-192x192.png",
@@ -230,7 +244,7 @@ export default defineConfig(({ mode }) => {
             },
           ],
           start_url: "/",
-          id: "excalidraw",
+          id: "excaliread",
           display: "standalone",
           theme_color: "#121212",
           background_color: "#ffffff",

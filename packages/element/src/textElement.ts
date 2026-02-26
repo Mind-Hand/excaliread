@@ -8,13 +8,13 @@ import {
   getFontString,
   isProdEnv,
   invariant,
-} from "@excalidraw/common";
+} from "@excaliread/common";
 
-import { pointFrom, pointRotateRads, type Radians } from "@excalidraw/math";
+import { pointFrom, pointRotateRads, type Radians } from "@excaliread/math";
 
-import type { AppState } from "@excalidraw/excalidraw/types";
+import type { AppState } from "@excaliread/excalidraw/types";
 
-import type { ExtractSetType } from "@excalidraw/common/utility-types";
+import type { ExtractSetType } from "@excaliread/common/utility-types";
 
 import {
   resetOriginalContainerCache,

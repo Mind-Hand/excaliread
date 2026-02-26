@@ -1,33 +1,33 @@
 import {
   compressData,
   decompressData,
-} from "@excalidraw/excalidraw/data/encode";
+} from "@excaliread/excalidraw/data/encode";
 import {
   decryptData,
   generateEncryptionKey,
   IV_LENGTH_BYTES,
-} from "@excalidraw/excalidraw/data/encryption";
-import { serializeAsJSON } from "@excalidraw/excalidraw/data/json";
-import { isInvisiblySmallElement } from "@excalidraw/element";
-import { isInitializedImageElement } from "@excalidraw/element";
-import { t } from "@excalidraw/excalidraw/i18n";
-import { bytesToHexString } from "@excalidraw/common";
+} from "@excaliread/excalidraw/data/encryption";
+import { serializeAsJSON } from "@excaliread/excalidraw/data/json";
+import { isInvisiblySmallElement } from "@excaliread/element";
+import { isInitializedImageElement } from "@excaliread/element";
+import { t } from "@excaliread/excalidraw/i18n";
+import { bytesToHexString } from "@excaliread/common";
 
-import type { UserIdleState } from "@excalidraw/common";
-import type { ImportedDataState } from "@excalidraw/excalidraw/data/types";
-import type { SceneBounds } from "@excalidraw/element";
+import type { UserIdleState } from "@excaliread/common";
+import type { ImportedDataState } from "@excaliread/excalidraw/data/types";
+import type { SceneBounds } from "@excaliread/element";
 import type {
   ExcalidrawElement,
   FileId,
   OrderedExcalidrawElement,
-} from "@excalidraw/element/types";
+} from "@excaliread/element/types";
 import type {
   AppState,
   BinaryFileData,
   BinaryFiles,
   SocketId,
-} from "@excalidraw/excalidraw/types";
-import type { MakeBrand } from "@excalidraw/common/utility-types";
+} from "@excaliread/excalidraw/types";
+import type { MakeBrand } from "@excaliread/common/utility-types";
 
 import {
   DELETED_ELEMENT_TIMEOUT,

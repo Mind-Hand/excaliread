@@ -4,7 +4,7 @@
  */
 
 import type { Rectangle, PDFPageImageElement } from "../types/elements";
-import type { AppState } from "@excalidraw/excalidraw/types";
+import type { AppState } from "@excaliread/excalidraw/types";
 
 /**
  * Convert screen coordinates to canvas coordinates

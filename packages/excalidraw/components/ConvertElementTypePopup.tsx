@@ -3,9 +3,9 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
   getLinearElementSubType,
   updateElbowArrowPoints,
-} from "@excalidraw/element";
+} from "@excaliread/element";
 
-import { pointFrom, pointRotateRads, type LocalPoint } from "@excalidraw/math";
+import { pointFrom, pointRotateRads, type LocalPoint } from "@excaliread/math";
 
 import {
   hasBoundTextElement,
@@ -14,21 +14,21 @@ import {
   isElbowArrow,
   isLinearElement,
   isUsingAdaptiveRadius,
-} from "@excalidraw/element";
+} from "@excaliread/element";
 
 import {
   getCommonBoundingBox,
   getElementAbsoluteCoords,
-} from "@excalidraw/element";
+} from "@excaliread/element";
 
 import {
   getBoundTextElement,
   getBoundTextMaxHeight,
   getBoundTextMaxWidth,
   redrawTextBoundingBox,
-} from "@excalidraw/element";
+} from "@excaliread/element";
 
-import { wrapText } from "@excalidraw/element";
+import { wrapText } from "@excaliread/element";
 
 import {
   assertNever,
@@ -38,21 +38,21 @@ import {
   mapFind,
   reduceToCommonValue,
   updateActiveTool,
-} from "@excalidraw/common";
+} from "@excaliread/common";
 
-import { measureText } from "@excalidraw/element";
+import { measureText } from "@excaliread/element";
 
-import { LinearElementEditor } from "@excalidraw/element";
+import { LinearElementEditor } from "@excaliread/element";
 
 import {
   newArrowElement,
   newElement,
   newLinearElement,
-} from "@excalidraw/element";
+} from "@excaliread/element";
 
-import { ShapeCache } from "@excalidraw/element";
+import { ShapeCache } from "@excaliread/element";
 
-import { updateBindings } from "@excalidraw/element";
+import { updateBindings } from "@excaliread/element";
 
 import type {
   ConvertibleGenericTypes,
@@ -67,9 +67,9 @@ import type {
   ExcalidrawTextContainer,
   ExcalidrawTextElementWithContainer,
   FixedSegment,
-} from "@excalidraw/element/types";
+} from "@excaliread/element/types";
 
-import type { Scene } from "@excalidraw/element";
+import type { Scene } from "@excaliread/element";
 
 import {
   bumpVersion,

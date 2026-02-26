@@ -2,8 +2,8 @@ import {
   getCommonBounds,
   getElementsInGroup,
   selectGroupsFromGivenElements,
-} from "@excalidraw/element";
-import { sceneCoordsToViewportCoords } from "@excalidraw/common";
+} from "@excaliread/element";
+import { sceneCoordsToViewportCoords } from "@excaliread/common";
 
 import { flushSync } from "react-dom";
 

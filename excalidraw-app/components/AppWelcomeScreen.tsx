@@ -1,7 +1,7 @@
-import { loginIcon } from "@excalidraw/excalidraw/components/icons";
-import { POINTER_EVENTS } from "@excalidraw/common";
-import { useI18n } from "@excalidraw/excalidraw/i18n";
-import { WelcomeScreen } from "@excalidraw/excalidraw/index";
+import { loginIcon } from "@excaliread/excalidraw/components/icons";
+import { POINTER_EVENTS } from "@excaliread/common";
+import { useI18n } from "@excaliread/excalidraw/i18n";
+import { WelcomeScreen } from "@excaliread/excalidraw/index";
 import React from "react";
 
 import { isExcalidrawPlusSignedUser } from "../app_constants";

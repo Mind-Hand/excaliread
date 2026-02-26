@@ -5,10 +5,10 @@ import {
   MIME_TYPES,
   bytesToHexString,
   isPromiseLike,
-} from "@excalidraw/common";
+} from "@excaliread/common";
 
-import type { ValueOf } from "@excalidraw/common/utility-types";
-import type { ExcalidrawElement, FileId } from "@excalidraw/element/types";
+import type { ValueOf } from "@excaliread/common/utility-types";
+import type { ExcalidrawElement, FileId } from "@excaliread/element/types";
 
 import { cleanAppStateForExport } from "../appState";
 

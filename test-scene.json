@@ -1,0 +1,17 @@
+{
+  "pdf_id": "72ef1e64-b0f1-4f78-b730-febc334ba534",
+  "elements": [
+    {
+      "type": "rectangle",
+      "id": "test123",
+      "x": 100,
+      "y": 100,
+      "width": 200,
+      "height": 100
+    }
+  ],
+  "files": {},
+  "app_state": {
+    "zoom": 1.0
+  }
+}

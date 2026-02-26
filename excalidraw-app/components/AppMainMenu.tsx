@@ -2,13 +2,13 @@ import {
   loginIcon,
   ExcalLogo,
   eyeIcon,
-} from "@excalidraw/excalidraw/components/icons";
-import { MainMenu } from "@excalidraw/excalidraw/index";
+} from "@excaliread/excalidraw/components/icons";
+import { MainMenu } from "@excaliread/excalidraw/index";
 import React from "react";
 
-import { isDevEnv } from "@excalidraw/common";
+import { isDevEnv } from "@excaliread/common";
 
-import type { Theme } from "@excalidraw/element/types";
+import type { Theme } from "@excaliread/element/types";
 
 import { LanguageList } from "../app-language/LanguageList";
 import { isExcalidrawPlusSignedUser } from "../app_constants";

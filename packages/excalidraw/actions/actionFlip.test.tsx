@@ -1,4 +1,4 @@
-import { pointFrom } from "@excalidraw/math";
+import { pointFrom } from "@excaliread/math";
 
 import { Excalidraw } from "../index";
 import { API } from "../tests/helpers/api";

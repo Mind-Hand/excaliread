@@ -1,8 +1,8 @@
-import { average } from "@excalidraw/math";
+import { average } from "@excaliread/math";
 
-import type { GlobalCoord } from "@excalidraw/math";
+import type { GlobalCoord } from "@excaliread/math";
 
-import type { FontFamilyValues, FontString } from "@excalidraw/element/types";
+import type { FontFamilyValues, FontString } from "@excaliread/element/types";
 
 import type {
   ActiveTool,
@@ -10,7 +10,7 @@ import type {
   ToolType,
   UnsubscribeCallback,
   Zoom,
-} from "@excalidraw/excalidraw/types";
+} from "@excaliread/excalidraw/types";
 
 import {
   DEFAULT_VERSION,

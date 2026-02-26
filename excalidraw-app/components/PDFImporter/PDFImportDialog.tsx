@@ -4,8 +4,11 @@
  */
 
 import React, { useState, useCallback } from "react";
+
+import type { ExcalidrawImperativeAPI } from "@excaliread/excalidraw/types";
+
 import { PDFImporter } from "./PDFImporter";
-import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
+
 import "./PDFImportDialog.scss";
 
 interface PDFImportDialogProps {
@@ -22,20 +25,25 @@ export const PDFImportDialog: React.FC<PDFImportDialogProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<string>("");
 
-  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.type !== "application/pdf") {
-        setError("请选择 PDF 文件");
-        return;
+  const handleFileSelect = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) {
+        if (file.type !== "application/pdf") {
+          setError("请选择 PDF 文件");
+          return;
+        }
+        setSelectedFile(file);
+        setError(null);
       }
-      setSelectedFile(file);
-      setError(null);
-    }
-  }, []);
+    },
+    [],
+  );
 
   const handleImport = useCallback(async () => {
-    if (!selectedFile) return;
+    if (!selectedFile) {
+      return;
+    }
 
     setIsUploading(true);
     setError(null);
@@ -58,7 +66,6 @@ export const PDFImportDialog: React.FC<PDFImportDialogProps> = ({
       setTimeout(() => {
         onClose();
       }, 500);
-
     } catch (err) {
       console.error("Import error:", err);
       setError(err instanceof Error ? err.message : "导入失败");
@@ -139,16 +146,10 @@ export const PDFImportDialog: React.FC<PDFImportDialogProps> = ({
           </div>
 
           {progress && (
-            <div className="pdf-import-dialog__progress">
-              {progress}
-            </div>
+            <div className="pdf-import-dialog__progress">{progress}</div>
           )}
 
-          {error && (
-            <div className="pdf-import-dialog__error">
-              ⚠️ {error}
-            </div>
-          )}
+          {error && <div className="pdf-import-dialog__error">⚠️ {error}</div>}
         </div>
 
         <div className="pdf-import-dialog__footer">

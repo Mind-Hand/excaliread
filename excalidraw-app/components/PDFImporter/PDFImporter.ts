@@ -4,16 +4,26 @@
  */
 
 import { nanoid } from "nanoid";
-import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import type { BinaryFiles } from "@excalidraw/excalidraw/types";
+
 import {
   loadPDFDocument,
   renderPageToCanvas,
   canvasToBlob,
   blobToDataURL,
   extractTextContent,
-} from "@excalidraw/excalidraw-pdf";
-import type { PDFPageImageElement } from "@excalidraw/excalidraw-pdf";
+} from "@excaliread/excalidraw-pdf";
+
+import type { PDFPageImageElement } from "@excaliread/excalidraw-pdf";
+
+import type { FileId } from "@excaliread/element/types";
+
+import type { Radians } from "@excaliread/math";
+
+import type {
+  BinaryFiles,
+  DataURL,
+  ExcalidrawImperativeAPI,
+} from "@excaliread/excalidraw/types";
 
 const API_BASE_URL = "http://localhost:8000/api";
 
@@ -40,11 +50,9 @@ export class PDFImporter {
     try {
       // 1. Upload PDF to backend
       const uploadResponse = await this.uploadPDF(file);
-      console.log("PDF uploaded:", uploadResponse);
 
       // 2. Load PDF using PDF.js
       const pdfDoc = await loadPDFDocument(file);
-      console.log(`PDF loaded: ${pdfDoc.numPages} pages`);
 
       // 3. Process each page
       const elements: PDFPageImageElement[] = [];
@@ -54,8 +62,6 @@ export class PDFImporter {
       let yOffset = 100; // Starting Y position
 
       for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
-        console.log(`Processing page ${pageNum}/${pdfDoc.numPages}...`);
-
         const page = await pdfDoc.getPage(pageNum);
 
         // 3a. Render page to canvas
@@ -70,16 +76,16 @@ export class PDFImporter {
         const textItems = await extractTextContent(page, viewport);
 
         // 3d. Create file entry
-        const fileId = nanoid();
+        const fileId = nanoid() as FileId;
         files[fileId] = {
           mimeType: "image/png",
           id: fileId,
-          dataURL,
+          dataURL: dataURL as DataURL,
           created: Date.now(),
         };
 
         // 3e. Create PDFPageImageElement
-        const element: PDFPageImageElement = {
+        const element = {
           type: "image",
           id: nanoid(),
           x: 100,
@@ -95,8 +101,8 @@ export class PDFImporter {
           backgroundColor: "transparent",
           fillStyle: "solid",
           strokeStyle: "solid",
-          angle: 0,
-          scale: [1, 1],
+          angle: 0 as Radians,
+          scale: [1, 1] as [1 | -1, 1 | -1],
           locked: false,
           isDeleted: false,
           groupIds: [],
@@ -121,8 +127,10 @@ export class PDFImporter {
             },
           },
           versionNonce: 0,
+          version: 1,
+          index: null as unknown as string,
           seed: Math.floor(Math.random() * 2 ** 31),
-        };
+        } as unknown as PDFPageImageElement;
 
         elements.push(element);
 
@@ -137,14 +145,14 @@ export class PDFImporter {
       });
 
       // 5. Update files
-      const currentFiles = this.excalidrawAPI.getFiles();
       this.excalidrawAPI.addFiles(Object.values(files));
 
-      console.log(`Successfully imported ${elements.length} pages`);
-
       // 6. Save scene to backend
-      await this.saveScene(uploadResponse.id, [...currentElements, ...elements], files);
-
+      await this.saveScene(
+        uploadResponse.id,
+        [...currentElements, ...elements],
+        files,
+      );
     } catch (error) {
       console.error("Failed to import PDF:", error);
       throw error;
@@ -177,7 +185,7 @@ export class PDFImporter {
   private async saveScene(
     pdfId: string,
     elements: any[],
-    files: BinaryFiles
+    files: BinaryFiles,
   ): Promise<void> {
     try {
       // Convert BinaryFiles to plain object
@@ -198,7 +206,7 @@ export class PDFImporter {
         },
         body: JSON.stringify({
           pdf_id: pdfId,
-          elements: elements,
+          elements,
           files: filesObj,
           app_state: {},
         }),
@@ -208,8 +216,6 @@ export class PDFImporter {
         const error = await response.json();
         throw new Error(error.detail || "Failed to save scene");
       }
-
-      console.log("Scene saved successfully");
     } catch (error) {
       console.warn("Failed to save scene:", error);
       // Don't throw - saving is optional, import can still succeed
@@ -225,7 +231,6 @@ export class PDFImporter {
 
       if (!response.ok) {
         if (response.status === 404) {
-          console.log("No existing scene found");
           return;
         }
         throw new Error("Failed to load scene");
@@ -244,10 +249,9 @@ export class PDFImporter {
         files[id] = fileData as any;
       }
       this.excalidrawAPI.addFiles(Object.values(files));
-
-      console.log("Scene loaded successfully");
     } catch (error) {
       console.error("Failed to load scene:", error);
       throw error;
     }
+  }
 }

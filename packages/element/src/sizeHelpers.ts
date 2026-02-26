@@ -1,17 +1,17 @@
 import {
   SHIFT_LOCKING_ANGLE,
   viewportCoordsToSceneCoords,
-} from "@excalidraw/common";
+} from "@excaliread/common";
 import {
   normalizeRadians,
   radiansBetweenAngles,
   radiansDifference,
   type Radians,
-} from "@excalidraw/math";
+} from "@excaliread/math";
 
-import { pointsEqual } from "@excalidraw/math";
+import { pointsEqual } from "@excaliread/math";
 
-import type { AppState, Offsets, Zoom } from "@excalidraw/excalidraw/types";
+import type { AppState, Offsets, Zoom } from "@excaliread/excalidraw/types";
 
 import { getCommonBounds, getElementBounds } from "./bounds";
 import {

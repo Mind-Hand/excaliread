@@ -4,8 +4,11 @@
  */
 
 import React, { useState, useEffect } from "react";
+
+import type { ExcalidrawImperativeAPI } from "@excaliread/excalidraw/types";
+
 import { PDFImportDialog } from "./PDFImporter";
-import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
+
 import "./ExcalireadToolbar.scss";
 
 interface ExcalireadToolbarProps {
