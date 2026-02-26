@@ -440,6 +440,7 @@ export const intersectElementWithLineSegment = (
     case "frame":
     case "selection":
     case "magicframe":
+    case "contentframe":
       return intersectRectanguloidWithLineSegment(
         element,
         elementsMap,

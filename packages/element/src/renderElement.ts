@@ -62,6 +62,7 @@ import {
   hasBoundTextElement,
   isMagicFrameElement,
   isImageElement,
+  isContentFrameElement,
 } from "./typeChecks";
 import { getContainingFrame } from "./frame";
 import { getCornerRadius } from "./utils";
@@ -78,9 +79,12 @@ import type {
   ExcalidrawFrameLikeElement,
   NonDeletedSceneElementsMap,
   ElementsMap,
+  ExcalidrawContentFrameElement,
 } from "./types";
 
 import type { RoughCanvas } from "roughjs/bin/canvas";
+
+import { pluginRegistry } from "@excaliread/excalidraw/pluginRegistry";
 
 const isPendingImageElement = (
   element: ExcalidrawElement,
@@ -384,6 +388,48 @@ const drawImagePlaceholder = (
   );
 };
 
+/**
+ * Renders a placeholder for content frames when no plugin is registered
+ * for the given contentType.
+ */
+const renderContentFramePlaceholder = (
+  element: ExcalidrawContentFrameElement,
+  context: CanvasRenderingContext2D,
+  theme: StaticCanvasRenderConfig["theme"],
+) => {
+  // Background
+  context.fillStyle = theme === THEME.DARK ? "#1a1a2e" : "#f0f0f5";
+  context.fillRect(0, 0, element.width, element.height);
+
+  // Border
+  context.strokeStyle = theme === THEME.DARK ? "#444466" : "#ccccdd";
+  context.lineWidth = 2;
+  context.strokeRect(1, 1, element.width - 2, element.height - 2);
+
+  // Label text
+  const label = element.contentType
+    ? `[${element.contentType}]`
+    : "[content]";
+  const sublabel = element.name || "No plugin registered";
+
+  const fontSize = Math.min(16, element.width / 10, element.height / 6);
+  context.fillStyle = theme === THEME.DARK ? "#888899" : "#666677";
+  context.font = `${fontSize}px sans-serif`;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(
+    label,
+    element.width / 2,
+    element.height / 2 - fontSize * 0.7,
+  );
+  context.font = `${fontSize * 0.75}px sans-serif`;
+  context.fillText(
+    sublabel,
+    element.width / 2,
+    element.height / 2 + fontSize * 0.7,
+  );
+};
+
 const drawElementOnCanvas = (
   element: NonDeletedExcalidrawElement,
   rc: RoughCanvas,
@@ -541,6 +587,23 @@ const drawElementOnCanvas = (
         drawImagePlaceholder(element, context, renderConfig.theme);
       }
       context.restore();
+      break;
+    }
+    case "contentframe": {
+      // ContentFrame rendering is delegated to the plugin registry.
+      // In the drawElementOnCanvas path (used for element canvas caching),
+      // we render through the plugin or show a placeholder.
+      const plugin = pluginRegistry.get(element.contentType);
+      if (plugin) {
+        context.save();
+        context.beginPath();
+        context.rect(0, 0, element.width, element.height);
+        context.clip();
+        plugin.render(element, context, renderConfig as any, renderConfig);
+        context.restore();
+      } else {
+        renderContentFramePlaceholder(element, context, renderConfig.theme);
+      }
       break;
     }
     default: {
@@ -886,7 +949,8 @@ export const renderElement = (
     case "image":
     case "text":
     case "iframe":
-    case "embeddable": {
+    case "embeddable":
+    case "contentframe": {
       if (renderConfig.isExporting) {
         const [x1, y1, x2, y2] = getElementAbsoluteCoords(element, elementsMap);
         const cx = (x1 + x2) / 2 + appState.scrollX;

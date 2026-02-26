@@ -48,6 +48,7 @@ import type {
   ExcalidrawArrowElement,
   ExcalidrawElbowArrowElement,
   ExcalidrawLineElement,
+  ExcalidrawContentFrameElement,
 } from "./types";
 
 export type ElementConstructorOpts = MarkOptional<
@@ -543,4 +544,25 @@ export const newImageElement = (
     scale: opts.scale ?? [1, 1],
     crop: opts.crop ?? null,
   };
+};
+
+export const newContentFrameElement = (
+  opts: {
+    name?: string;
+    contentType: string;
+    contentSource: string;
+    contentState?: Record<string, unknown>;
+  } & ElementConstructorOpts,
+): NonDeleted<ExcalidrawContentFrameElement> => {
+  return newElementWith(
+    {
+      ..._newElementBase<ExcalidrawContentFrameElement>("contentframe", opts),
+      type: "contentframe",
+      name: opts.name || null,
+      contentType: opts.contentType,
+      contentSource: opts.contentSource,
+      contentState: opts.contentState || {},
+    },
+    {},
+  );
 };

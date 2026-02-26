@@ -465,6 +465,9 @@ export interface AppState {
   // and also remove groupId from this map
   lockedMultiSelections: { [groupId: string]: true };
   bindMode: BindMode;
+
+  /** ContentFrame plugin system: ID of the content frame currently in "content mode" */
+  activeContentFrameId: string | null;
 }
 
 export type SearchMatch = {

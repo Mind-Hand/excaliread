@@ -9,6 +9,7 @@ import { DEFAULT_VERTICAL_ALIGN, ROUNDNESS, assertNever } from "@excaliread/comm
 import {
   newArrowElement,
   newElement,
+  newContentFrameElement,
   newEmbeddableElement,
   newFrameElement,
   newFreeDrawElement,
@@ -362,6 +363,16 @@ export class API {
         break;
       case "magicframe":
         element = newMagicFrameElement({ ...base, width, height });
+        break;
+      case "contentframe":
+        element = newContentFrameElement({
+          ...base,
+          width,
+          height,
+          contentType: (rest as any).contentType || "pdf",
+          contentSource: (rest as any).contentSource || "",
+          contentState: (rest as any).contentState || {},
+        });
         break;
       default:
         assertNever(

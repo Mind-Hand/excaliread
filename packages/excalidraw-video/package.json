@@ -1,0 +1,29 @@
+{
+  "name": "@excaliread/excalidraw-video",
+  "version": "0.1.0",
+  "description": "Video embedding plugin for Excaliread ContentFrame architecture",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc --noEmitOnError false",
+    "build:watch": "tsc --watch --noEmitOnError false",
+    "test": "vitest"
+  },
+  "keywords": [
+    "excaliread",
+    "video",
+    "embed",
+    "media"
+  ],
+  "author": "Excaliread Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.0.6"
+  },
+  "peerDependencies": {
+    "@excaliread/excalidraw": "*",
+    "react": "^19.0.0"
+  }
+}

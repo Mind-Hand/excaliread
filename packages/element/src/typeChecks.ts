@@ -29,6 +29,7 @@ import type {
   ExcalidrawLineElement,
   ExcalidrawFlowchartNodeElement,
   ExcalidrawLinearElementSubType,
+  ExcalidrawContentFrameElement,
 } from "./types";
 
 export const isInitializedImageElement = (
@@ -88,6 +89,12 @@ export const isFrameLikeElement = (
     element != null &&
     (element.type === "frame" || element.type === "magicframe")
   );
+};
+
+export const isContentFrameElement = (
+  element: ExcalidrawElement | null,
+): element is ExcalidrawContentFrameElement => {
+  return element != null && element.type === "contentframe";
 };
 
 export const isFreeDrawElement = (
@@ -261,6 +268,7 @@ export const isExcalidrawElement = (
     case "frame":
     case "magicframe":
     case "image":
+    case "contentframe":
     case "selection": {
       return true;
     }

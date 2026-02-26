@@ -1,0 +1,22 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist/types",
+    "baseUrl": "..",
+    "paths": {
+      "@excaliread/common": ["./common/src/index.ts"],
+      "@excaliread/common/*": ["./common/src/*"],
+      "@excaliread/element": ["./element/src/index.ts"],
+      "@excaliread/element/*": ["./element/src/*"],
+      "@excaliread/element/types": ["./element/src/types.ts"],
+      "@excaliread/excalidraw": ["./excalidraw/index.tsx"],
+      "@excaliread/excalidraw/*": ["./excalidraw/*"],
+      "@excaliread/math": ["./math/src/index.ts"],
+      "@excaliread/math/*": ["./math/src/*"],
+      "@excaliread/utils": ["./utils/src/index.ts"],
+      "@excaliread/utils/*": ["./utils/src/*"]
+    }
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "**/*.test.ts"]
+}

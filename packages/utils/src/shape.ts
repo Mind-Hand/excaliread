@@ -39,6 +39,7 @@ import { getElementAbsoluteCoords } from "@excaliread/element";
 import type {
   ElementsMap,
   ExcalidrawBindableElement,
+  ExcalidrawContentFrameElement,
   ExcalidrawDiamondElement,
   ExcalidrawElement,
   ExcalidrawEllipseElement,
@@ -110,7 +111,8 @@ type RectangularElement =
   | ExcalidrawImageElement
   | ExcalidrawIframeElement
   | ExcalidrawTextElement
-  | ExcalidrawSelectionElement;
+  | ExcalidrawSelectionElement
+  | ExcalidrawContentFrameElement;
 
 // polygon
 export const getPolygonShape = <Point extends GlobalPoint | LocalPoint>(

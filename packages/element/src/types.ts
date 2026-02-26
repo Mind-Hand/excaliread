@@ -170,6 +170,17 @@ export type ExcalidrawMagicFrameElement = _ExcalidrawElementBase & {
   name: string | null;
 };
 
+export type ExcalidrawContentFrameElement = _ExcalidrawElementBase & {
+  type: "contentframe";
+  name: string | null;
+  /** Plugin content type identifier, e.g. "pdf", "webpage", "video" */
+  contentType: string;
+  /** URL or backend reference ID for the content source */
+  contentSource: string;
+  /** Plugin-specific state (each plugin defines its own schema) */
+  contentState: Record<string, unknown>;
+};
+
 export type ExcalidrawFrameLikeElement =
   | ExcalidrawFrameElement
   | ExcalidrawMagicFrameElement;
@@ -196,7 +207,8 @@ export type ExcalidrawRectanguloidElement =
   | ExcalidrawIframeLikeElement
   | ExcalidrawFrameLikeElement
   | ExcalidrawEmbeddableElement
-  | ExcalidrawSelectionElement;
+  | ExcalidrawSelectionElement
+  | ExcalidrawContentFrameElement;
 
 /**
  * ExcalidrawElement should be JSON serializable and (eventually) contain
@@ -213,7 +225,8 @@ export type ExcalidrawElement =
   | ExcalidrawFrameElement
   | ExcalidrawMagicFrameElement
   | ExcalidrawIframeElement
-  | ExcalidrawEmbeddableElement;
+  | ExcalidrawEmbeddableElement
+  | ExcalidrawContentFrameElement;
 
 export type ExcalidrawNonSelectionElement = Exclude<
   ExcalidrawElement,

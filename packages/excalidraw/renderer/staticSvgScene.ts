@@ -631,6 +631,56 @@ const renderElementToSvg = (
       }
       break;
     }
+    // ContentFrame elements render a placeholder rectangle in SVG export
+    case "contentframe": {
+      const rect = document.createElementNS(SVG_NS, "rect");
+      rect.setAttribute(
+        "transform",
+        `translate(${offsetX || 0} ${
+          offsetY || 0
+        }) rotate(${degree} ${cx} ${cy})`,
+      );
+      rect.setAttribute("width", `${element.width}px`);
+      rect.setAttribute("height", `${element.height}px`);
+      rect.setAttribute("fill", renderConfig.theme === THEME.DARK ? "#1a1a2e" : "#f0f0f5");
+      rect.setAttribute("stroke", renderConfig.theme === THEME.DARK ? "#444466" : "#ccccdd");
+      rect.setAttribute("stroke-width", "2");
+      if (opacity !== 1) {
+        rect.setAttribute("opacity", `${opacity}`);
+      }
+
+      // Label
+      const label = document.createElementNS(SVG_NS, "text");
+      label.setAttribute("x", `${element.width / 2}`);
+      label.setAttribute("y", `${element.height / 2}`);
+      label.setAttribute("text-anchor", "middle");
+      label.setAttribute("dominant-baseline", "central");
+      label.setAttribute("fill", renderConfig.theme === THEME.DARK ? "#888899" : "#666677");
+      label.setAttribute("font-size", `${Math.min(14, element.width / 12)}px`);
+      label.setAttribute("font-family", "sans-serif");
+      label.setAttribute(
+        "transform",
+        `translate(${offsetX || 0} ${
+          offsetY || 0
+        }) rotate(${degree} ${cx} ${cy})`,
+      );
+      label.textContent = `[${element.contentType || "content"}]`;
+
+      const g = maybeWrapNodesInFrameClipPath(
+        element,
+        root,
+        [rect, label],
+        renderConfig.frameRendering,
+        elementsMap,
+      );
+      if (g) {
+        addToRoot(g, element);
+      } else {
+        addToRoot(rect, element);
+        addToRoot(label, element);
+      }
+      break;
+    }
     default: {
       if (isTextElement(element)) {
         const node = svgRoot.ownerDocument.createElementNS(SVG_NS, "g");

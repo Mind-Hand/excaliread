@@ -2,6 +2,7 @@
 
 exports[`exportToSvg > with default arguments 1`] = `
 {
+  "activeContentFrameId": null,
   "activeEmbeddable": null,
   "activeLockedId": null,
   "activeTool": {
