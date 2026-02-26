@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { parseMermaidToExcalidraw } from "@excaliread/mermaid-to-excalidraw";
+import { parseMermaidToExcalidraw } from "@excalidraw/mermaid-to-excalidraw";
 import { isFiniteNumber } from "@excaliread/math";
 
 import { useAtom } from "../../../editor-jotai";

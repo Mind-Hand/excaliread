@@ -1,4 +1,4 @@
-import { LaserPointer } from "@excaliread/laser-pointer";
+import { LaserPointer } from "@excalidraw/laser-pointer";
 
 import {
   SVG_NS,
@@ -6,7 +6,7 @@ import {
   sceneCoordsToViewportCoords,
 } from "@excaliread/common";
 
-import type { LaserPointerOptions } from "@excaliread/laser-pointer";
+import type { LaserPointerOptions } from "@excalidraw/laser-pointer";
 
 import type { AnimationFrameHandler } from "./animation-frame-handler";
 import type App from "./components/App";

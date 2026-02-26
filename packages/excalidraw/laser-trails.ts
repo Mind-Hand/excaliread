@@ -1,6 +1,6 @@
 import { DEFAULT_LASER_COLOR, easeOut } from "@excaliread/common";
 
-import type { LaserPointerOptions } from "@excaliread/laser-pointer";
+import type { LaserPointerOptions } from "@excalidraw/laser-pointer";
 
 import { AnimatedTrail } from "./animated-trail";
 import { getClientColor } from "./clients";

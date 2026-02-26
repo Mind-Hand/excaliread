@@ -89,6 +89,10 @@ export default defineConfig(({ mode }) => {
           find: /^@excaliread\/utils\/(.*?)/,
           replacement: path.resolve(__dirname, "../packages/utils/src/$1"),
         },
+        {
+          find: /^excalidraw-app\/(.*)/,
+          replacement: path.resolve(__dirname, "./$1"),
+        },
       ],
     },
     build: {
@@ -117,7 +121,7 @@ export default defineConfig(({ mode }) => {
               return `locales/${id.substring(index + 8)}`;
             }
 
-            if (id.includes("@excaliread/mermaid-to-excalidraw")) {
+            if (id.includes("@excalidraw/mermaid-to-excalidraw")) {
               return "mermaid-to-excalidraw";
             }
           },

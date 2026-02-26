@@ -2,9 +2,9 @@ import type { RequestError } from "@excaliread/excalidraw/errors";
 
 import type { NonDeletedExcalidrawElement } from "@excaliread/element/types";
 
-import type { MermaidConfig } from "@excaliread/mermaid-to-excalidraw";
+import type { MermaidConfig } from "@excalidraw/mermaid-to-excalidraw";
 
-import type { MermaidToExcalidrawResult } from "@excaliread/mermaid-to-excalidraw/dist/interfaces";
+import type { MermaidToExcalidrawResult } from "@excalidraw/mermaid-to-excalidraw/dist/interfaces";
 
 import type { BinaryFiles } from "../../types";
 

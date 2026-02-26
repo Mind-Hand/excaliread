@@ -1,14 +1,14 @@
-import * as MermaidToExcalidraw from "@excaliread/mermaid-to-excalidraw";
+import * as MermaidToExcalidraw from "@excalidraw/mermaid-to-excalidraw";
 import React from "react";
 import { vi } from "vitest";
 
-import type { parseMermaidToExcalidraw } from "@excaliread/mermaid-to-excalidraw";
+import type { parseMermaidToExcalidraw } from "@excalidraw/mermaid-to-excalidraw";
 
 export const mockMermaidToExcalidraw = (opts: {
   parseMermaidToExcalidraw: typeof parseMermaidToExcalidraw;
   mockRef?: boolean;
 }) => {
-  vi.mock("@excaliread/mermaid-to-excalidraw", async (importActual) => {
+  vi.mock("@excalidraw/mermaid-to-excalidraw", async (importActual) => {
     const module = (await importActual()) as any;
 
     return {

@@ -47,7 +47,7 @@
     "node": ">=18.0.0"
   },
   "homepage": ".",
-  "prettier": "@excaliread/prettier-config",
+  "prettier": "@excalidraw/prettier-config",
   "scripts": {
     "build-node": "node ./scripts/build-node.js",
     "build:app:docker": "yarn --cwd ./excalidraw-app build:app:docker",
