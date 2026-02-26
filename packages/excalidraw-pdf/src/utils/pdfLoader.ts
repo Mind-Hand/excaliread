@@ -5,7 +5,11 @@
 import * as pdfjs from "pdfjs-dist";
 // @ts-ignore — Vite-specific import suffix
 import pdfjsWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist/types/src/display/api";
+
+import type {
+  PDFDocumentProxy,
+  PDFPageProxy,
+} from "pdfjs-dist/types/src/display/api";
 import type { PageViewport } from "pdfjs-dist/types/src/display/display_utils";
 import type { PDFTextItem, Rectangle } from "../types/elements";
 
@@ -53,7 +57,7 @@ export async function renderPageToCanvas(
 
   const renderContext = {
     canvasContext: context,
-    viewport: viewport,
+    viewport,
   };
 
   await page.render(renderContext).promise;
@@ -105,6 +109,8 @@ export async function extractTextContent(
   for (const item of textContent.items) {
     // Type guard for TextItem (has 'str' property)
     if ("str" in item && item.str.trim()) {
+      // Strip null characters (\u0000) — PostgreSQL cannot store them in text/JSON
+      item.str = item.str.replace(/\u0000/g, "");
       const transform = item.transform;
       // PDF.js transform: [scaleX, skewY, skewX, scaleY, x, y]
       const [scaleX, , , scaleY, x, y] = transform;

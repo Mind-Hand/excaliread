@@ -13,6 +13,20 @@ from datetime import datetime
 router = APIRouter()
 
 
+def _strip_null_chars(obj: Any) -> Any:
+    """
+    Recursively strip \\u0000 (null) characters from strings in data structures.
+    PostgreSQL cannot store null characters in text/JSONB columns.
+    """
+    if isinstance(obj, str):
+        return obj.replace("\x00", "")
+    elif isinstance(obj, dict):
+        return {k: _strip_null_chars(v) for k, v in obj.items()}
+    elif isinstance(obj, list):
+        return [_strip_null_chars(item) for item in obj]
+    return obj
+
+
 # Temporary: Mock authentication (same as pdf.py)
 async def get_current_user_id() -> str:
     return "00000000-0000-0000-0000-000000000001"
@@ -43,6 +57,11 @@ async def save_scene(
     if not pdf_doc:
         raise HTTPException(status_code=404, detail="PDF not found")
 
+    # Sanitize data: strip null characters that PostgreSQL cannot store
+    sanitized_elements = _strip_null_chars(request.elements)
+    sanitized_files = _strip_null_chars(request.files)
+    sanitized_app_state = _strip_null_chars(request.app_state)
+
     # Check if scene already exists
     scene = db.query(ExcalidrawScene).filter_by(
         pdf_id=request.pdf_id
@@ -50,18 +69,18 @@ async def save_scene(
 
     if scene:
         # Update existing scene
-        scene.elements = request.elements
-        scene.files = request.files
-        scene.app_state = request.app_state
+        scene.elements = sanitized_elements
+        scene.files = sanitized_files
+        scene.app_state = sanitized_app_state
         scene.updated_at = datetime.utcnow()
     else:
         # Create new scene
         scene = ExcalidrawScene(
             pdf_id=request.pdf_id,
             user_id=user_id,
-            elements=request.elements,
-            files=request.files,
-            app_state=request.app_state
+            elements=sanitized_elements,
+            files=sanitized_files,
+            app_state=sanitized_app_state
         )
         db.add(scene)
 

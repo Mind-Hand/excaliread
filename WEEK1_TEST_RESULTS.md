@@ -20,16 +20,21 @@ Week 1 (Days 1-7) implementation has been completed and tested. Backend function
 **Status**: PASSED
 
 **Tests Performed**:
+
 1. PostgreSQL connectivity check
+
    ```bash
    psql -U liliangcai -h 127.0.0.1 -d excaliread -c "SELECT 1"
    ```
+
    Result: ✅ Database accessible
 
 2. Backend health endpoint
+
    ```bash
    curl http://localhost:8000/health
    ```
+
    Response: `{"status":"healthy"}` ✅
 
 3. API root endpoint
@@ -49,14 +54,18 @@ Week 1 (Days 1-7) implementation has been completed and tested. Backend function
 **Tests Performed**:
 
 1. Database preparation
+
    - Created test user in database
    - User ID: `00000000-0000-0000-0000-000000000001`
 
 2. PDF upload test
+
    ```bash
    curl -X POST http://localhost:8000/api/pdf/upload -F "file=@test.pdf"
    ```
+
    Response:
+
    ```json
    {
      "id": "72ef1e64-b0f1-4f78-b730-febc334ba534",
@@ -66,13 +75,17 @@ Week 1 (Days 1-7) implementation has been completed and tested. Backend function
      "existed": true
    }
    ```
+
    ✅ Upload successful
 
 3. List PDFs test
+
    ```bash
    curl http://localhost:8000/api/pdf/
    ```
+
    Response:
+
    ```json
    {
      "pdfs": [
@@ -87,6 +100,7 @@ Week 1 (Days 1-7) implementation has been completed and tested. Backend function
      "total": 1
    }
    ```
+
    ✅ List successful
 
 4. Database verification
@@ -107,12 +121,15 @@ Week 1 (Days 1-7) implementation has been completed and tested. Backend function
 **Tests Performed**:
 
 1. Save scene test
+
    ```bash
    curl -X POST http://localhost:8000/api/scenes/ \
      -H "Content-Type: application/json" \
      -d @test-scene.json
    ```
+
    Response:
+
    ```json
    {
      "success": true,
@@ -120,13 +137,17 @@ Week 1 (Days 1-7) implementation has been completed and tested. Backend function
      "updated_at": "2026-02-25T09:43:27.399041"
    }
    ```
+
    ✅ Save successful
 
 2. Load scene test
+
    ```bash
    curl http://localhost:8000/api/scenes/72ef1e64-b0f1-4f78-b730-febc334ba534
    ```
+
    Response:
+
    ```json
    {
      "scene_id": "89d83c12-383c-4531-bc6b-09fe5795d540",
@@ -137,6 +158,7 @@ Week 1 (Days 1-7) implementation has been completed and tested. Backend function
      "updated_at": "2026-02-25T09:43:27.399041"
    }
    ```
+
    ✅ Load successful
 
 3. Database verification
@@ -157,10 +179,13 @@ Week 1 (Days 1-7) implementation has been completed and tested. Backend function
 **Tests Performed**:
 
 1. Component file verification
+
    ```bash
    find excalidraw-app -name "ExcalireadToolbar*" -o -name "PDFImport*"
    ```
+
    Files found:
+
    - ✅ excalidraw-app/components/PDFImporter/
    - ✅ excalidraw-app/components/PDFImporter/PDFImportDialog.tsx
    - ✅ excalidraw-app/components/PDFImporter/PDFImporter.ts
@@ -168,6 +193,7 @@ Week 1 (Days 1-7) implementation has been completed and tested. Backend function
    - ✅ excalidraw-app/components/ExcalireadToolbar.scss
 
 2. App.tsx integration
+
    - ✅ Added import: `import { ExcalireadToolbar } from "./components/ExcalireadToolbar";`
    - ✅ Added component after AppWelcomeScreen:
      ```tsx
@@ -175,17 +201,21 @@ Week 1 (Days 1-7) implementation has been completed and tested. Backend function
      ```
 
 3. TypeScript type check
+
    ```bash
    yarn test:typecheck
    ```
 
    **Issues Found**:
+
    - ❌ Type definition errors in `packages/excalidraw-pdf/src/types/elements.ts`
+
      - `ExcalidrawImageElement` not exported from `@excalidraw/excalidraw/types`
      - `ExcalidrawTextElement` not exported
      - `ExcalidrawElement` declared locally but not exported
 
    - ❌ Module resolution errors
+
      - `@excalidraw/excalidraw-pdf` not found in PDFImporter.ts
      - `pdfjs-dist` type declarations issues
 
@@ -205,6 +235,7 @@ Week 1 (Days 1-7) implementation has been completed and tested. Backend function
 **Problem**: Trying to import types that are not exported from `@excalidraw/excalidraw/types`
 
 **Solution Needed**:
+
 - Use `ExcalidrawElement` from `packages/excalidraw/element/types.ts` instead
 - Or create custom type definitions that extend the base Excalidraw types
 - Fix the import paths to use actual Excalidraw type exports
@@ -216,6 +247,7 @@ Week 1 (Days 1-7) implementation has been completed and tested. Backend function
 **Problem**: Cannot find module `@excalidraw/excalidraw-pdf`
 
 **Solution Needed**:
+
 - Build the excalidraw-pdf package first: `cd packages/excalidraw-pdf && yarn build`
 - Or configure TypeScript to use path aliases correctly
 - Ensure the package is properly linked in the monorepo workspace
@@ -227,6 +259,7 @@ Week 1 (Days 1-7) implementation has been completed and tested. Backend function
 **Problem**: `nanoid()` returns string, but FileId expects branded type
 
 **Solution Needed**:
+
 - Cast the string to FileId: `fileId: nanoid() as FileId`
 - Or use a proper FileId creation function from Excalidraw
 
@@ -245,11 +278,13 @@ Week 1 (Days 1-7) implementation has been completed and tested. Backend function
 ### ✅ Completed
 
 1. **Database Setup**
+
    - PostgreSQL running and accessible
    - All tables created (users, pdf_documents, excalidraw_scenes, annotations)
    - Test user created
 
 2. **Backend API**
+
    - FastAPI server running on port 8000
    - Health check endpoint working
    - PDF upload API working (with deduplication)
@@ -257,6 +292,7 @@ Week 1 (Days 1-7) implementation has been completed and tested. Backend function
    - All database operations functional
 
 3. **Frontend Components**
+
    - ExcalireadToolbar component created
    - PDFImporter service created
    - PDFImportDialog UI component created
@@ -271,6 +307,7 @@ Week 1 (Days 1-7) implementation has been completed and tested. Backend function
 ### ⚠️ Needs Fix
 
 1. **TypeScript Compilation**
+
    - Type definition errors in excalidraw-pdf package
    - Module resolution issues
    - Type compatibility issues with FileId
@@ -286,18 +323,21 @@ Week 1 (Days 1-7) implementation has been completed and tested. Backend function
 To complete Week 1 testing and move to Week 2:
 
 1. **Fix TypeScript Errors** (Priority: HIGH)
+
    - Fix type imports in `packages/excalidraw-pdf/src/types/elements.ts`
    - Build the excalidraw-pdf package
    - Fix FileId branding issues in PDFImporter.ts
    - Ensure all imports resolve correctly
 
 2. **Build and Test Frontend**
+
    - Run `yarn build` in packages/excalidraw-pdf
    - Run `yarn start` to start frontend dev server
    - Test PDF import dialog in browser
    - Verify PDF pages render on canvas
 
 3. **End-to-End Testing**
+
    - Upload a multi-page PDF through the UI
    - Verify pages render correctly
    - Check text extraction metadata in browser console
@@ -319,10 +359,10 @@ To complete Week 1 testing and move to Week 2:
 - ✅ Day 3-4: PDF import (upload API, custom OpenAI proxy integration)
 - ✅ Day 5-7: Rendering & persistence (scene API, toolbar, PDF.js worker)
 
-**Backend**: 100% functional and tested
-**Frontend**: Components created, needs TypeScript fixes before testing
+**Backend**: 100% functional and tested **Frontend**: Components created, needs TypeScript fixes before testing
 
 **Overall Week 1 Status**: 90% complete
+
 - Remaining: Fix TypeScript compilation errors and perform full E2E test
 
 ---
@@ -330,6 +370,7 @@ To complete Week 1 testing and move to Week 2:
 ## Files Modified
 
 ### Backend
+
 - python-backend/app/routes/pdf.py (tested ✅)
 - python-backend/app/routes/scenes.py (tested ✅)
 - python-backend/app/services/ai_service.py
@@ -338,6 +379,7 @@ To complete Week 1 testing and move to Week 2:
 - python-backend/.env
 
 ### Frontend
+
 - excalidraw-app/App.tsx (modified ✅)
 - excalidraw-app/components/ExcalireadToolbar.tsx (created ✅)
 - excalidraw-app/components/ExcalireadToolbar.scss (created ✅)
@@ -348,6 +390,7 @@ To complete Week 1 testing and move to Week 2:
 - excalidraw-app/index.html (modified ✅)
 
 ### Packages
+
 - packages/excalidraw-pdf/src/types/elements.ts (created, needs fix ⚠️)
 - packages/excalidraw-pdf/src/utils/pdfLoader.ts (created ✅)
 - packages/excalidraw-pdf/src/utils/coordinateMapper.ts (created ✅)
@@ -355,6 +398,7 @@ To complete Week 1 testing and move to Week 2:
 - packages/excalidraw-pdf/tsconfig.json (created ✅)
 
 ### Documentation
+
 - EXCALIREAD.md (updated ✅)
 - E2E_TESTING_GUIDE.md (created ✅)
 - TOOLBAR_INTEGRATION.md (created ✅)
@@ -365,11 +409,13 @@ To complete Week 1 testing and move to Week 2:
 ## Test Data
 
 **Test PDF**: test.pdf (13264 bytes, 1 page)
+
 - URL: https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf
 - Uploaded to database: ✅
 - PDF ID: `72ef1e64-b0f1-4f78-b730-febc334ba534`
 
 **Test Scene**: test-scene.json
+
 - Scene ID: `89d83c12-383c-4531-bc6b-09fe5795d540`
 - Elements: 1 rectangle
 - Saved to database: ✅
@@ -389,6 +435,7 @@ To complete Week 1 testing and move to Week 2:
 ## Conclusion
 
 Week 1 backend implementation is solid and fully functional. The backend API tests all pass successfully:
+
 - ✅ PDF upload with deduplication
 - ✅ Text extraction and storage
 - ✅ Scene persistence (save/load)

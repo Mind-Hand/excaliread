@@ -26,6 +26,8 @@ import {
   isSafari,
 } from "@excaliread/common";
 
+import { pluginRegistry } from "@excaliread/excalidraw/pluginRegistry";
+
 import type {
   AppState,
   StaticCanvasAppState,
@@ -83,8 +85,6 @@ import type {
 } from "./types";
 
 import type { RoughCanvas } from "roughjs/bin/canvas";
-
-import { pluginRegistry } from "@excaliread/excalidraw/pluginRegistry";
 
 const isPendingImageElement = (
   element: ExcalidrawElement,
@@ -407,9 +407,7 @@ const renderContentFramePlaceholder = (
   context.strokeRect(1, 1, element.width - 2, element.height - 2);
 
   // Label text
-  const label = element.contentType
-    ? `[${element.contentType}]`
-    : "[content]";
+  const label = element.contentType ? `[${element.contentType}]` : "[content]";
   const sublabel = element.name || "No plugin registered";
 
   const fontSize = Math.min(16, element.width / 10, element.height / 6);
@@ -594,6 +592,8 @@ const drawElementOnCanvas = (
       // In the drawElementOnCanvas path (used for element canvas caching),
       // we render through the plugin or show a placeholder.
       const plugin = pluginRegistry.get(element.contentType);
+      console.log("[renderElement] contentframe — id:", element.id,
+        "contentType:", element.contentType, "pluginFound:", !!plugin);
       if (plugin) {
         context.save();
         context.beginPath();

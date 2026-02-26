@@ -1,8 +1,8 @@
 # Excaliread
 
-**AI赋能的沉浸式阅读工具** - 在无限画布上进行PDF阅读、标注和知识管理
+**AI 赋能的沉浸式阅读工具** - 在无限画布上进行 PDF 阅读、标注和知识管理
 
-Excaliread = Excalidraw无限画布 + NotebookLM的AI大脑 + MarginNote的交互体验 + Readwise的记忆系统
+Excaliread = Excalidraw 无限画布 + NotebookLM 的 AI 大脑 + MarginNote 的交互体验 + Readwise 的记忆系统
 
 ## 🚀 快速开始
 
@@ -104,6 +104,7 @@ excaliread/
 ## ✨ 核心功能 (MVP)
 
 ### 已完成 ✅
+
 - ✅ 项目结构搭建
 - ✅ PostgreSQL 数据库配置
 - ✅ Python 后端框架 (FastAPI)
@@ -120,11 +121,13 @@ excaliread/
 - ✅ PDF.js worker 配置
 
 ### 进行中 🔨
+
 - 🔨 文字选择工具 (Week 2)
 - 🔨 标注卡片创建器 (Week 2)
 - 🔨 AI 功能集成 (Week 3)
 
 ### 待开发 ⏳
+
 - ⏳ 用户认证 (Week 3)
 - ⏳ 知识图谱 (阶段 4)
 - ⏳ 间隔重复系统 (阶段 4)
@@ -179,9 +182,9 @@ psql -U liliangcai -d excaliread -f python-backend/db/init.sql
 
 ### 功能测试检查清单
 
-- [ ] PDF 导入: 上传10页PDF → 画布显示10张图片
+- [ ] PDF 导入: 上传 10 页 PDF → 画布显示 10 张图片
 - [ ] 文字提取: 查看元素 customData,确认文本坐标正确
-- [ ] 文字选择: 拖动选择PDF文字 → 显示黄色高亮
+- [ ] 文字选择: 拖动选择 PDF 文字 → 显示黄色高亮
 - [ ] 创建卡片: 释放鼠标 → 生成卡片并连线
 - [ ] AI 摘要: 选中文字,点击摘要 → 生成总结
 - [ ] AI 翻译: 选中英文,点击翻译 → 输出中文
@@ -192,6 +195,7 @@ psql -U liliangcai -d excaliread -f python-backend/db/init.sql
 查看完整计划: `/Users/admin/.claude/plans/nifty-mapping-kurzweil.md`
 
 ### Week 1: PDF 导入和基础渲染 ✅ (已完成)
+
 - ✅ Day 1-2: 项目搭建
 - ✅ Day 3-4: PDF 导入功能
 - ✅ Day 5-7: PDF 渲染到画布和场景持久化
@@ -199,11 +203,13 @@ psql -U liliangcai -d excaliread -f python-backend/db/init.sql
 **进度**: 100% (7/7 天) - Week 1 完成! 🎉
 
 ### Week 2: 文字选择和标注系统 (下一步)
+
 - ⏳ Day 8-9: 自定义文字选择工具
 - ⏳ Day 10-11: 标注卡片创建
 - ⏳ Day 12-14: 标注管理
 
 ### Week 3: AI 功能和收尾
+
 - ⏳ Day 15-16: AI 后端服务
 - ⏳ Day 17-18: AI 前端集成
 - ⏳ Day 19: 用户认证

@@ -61,6 +61,6 @@
     "build:esm": "rimraf dist && node ../../scripts/buildBase.js && yarn gen:types"
   },
   "dependencies": {
-    "@excaliread/common": "0.18.0"
+    "@excaliread/common": "*"
   }
 }

@@ -3,9 +3,9 @@ import { createRoot } from "react-dom/client";
 
 import "@excalidraw/excalidraw/index.css";
 
-import type * as TExcalidraw from "@excalidraw/excalidraw";
-
 import App from "./components/ExampleApp";
+
+import type * as TExcalidraw from "@excalidraw/excalidraw";
 
 declare global {
   interface Window {

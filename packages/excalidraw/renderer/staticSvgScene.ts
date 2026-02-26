@@ -642,8 +642,14 @@ const renderElementToSvg = (
       );
       rect.setAttribute("width", `${element.width}px`);
       rect.setAttribute("height", `${element.height}px`);
-      rect.setAttribute("fill", renderConfig.theme === THEME.DARK ? "#1a1a2e" : "#f0f0f5");
-      rect.setAttribute("stroke", renderConfig.theme === THEME.DARK ? "#444466" : "#ccccdd");
+      rect.setAttribute(
+        "fill",
+        renderConfig.theme === THEME.DARK ? "#1a1a2e" : "#f0f0f5",
+      );
+      rect.setAttribute(
+        "stroke",
+        renderConfig.theme === THEME.DARK ? "#444466" : "#ccccdd",
+      );
       rect.setAttribute("stroke-width", "2");
       if (opacity !== 1) {
         rect.setAttribute("opacity", `${opacity}`);
@@ -655,7 +661,10 @@ const renderElementToSvg = (
       label.setAttribute("y", `${element.height / 2}`);
       label.setAttribute("text-anchor", "middle");
       label.setAttribute("dominant-baseline", "central");
-      label.setAttribute("fill", renderConfig.theme === THEME.DARK ? "#888899" : "#666677");
+      label.setAttribute(
+        "fill",
+        renderConfig.theme === THEME.DARK ? "#888899" : "#666677",
+      );
       label.setAttribute("font-size", `${Math.min(14, element.width / 12)}px`);
       label.setAttribute("font-family", "sans-serif");
       label.setAttribute(

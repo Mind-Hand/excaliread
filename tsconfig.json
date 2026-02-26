@@ -30,7 +30,11 @@
       "@excaliread/utils": ["./packages/utils/src/index.ts"],
       "@excaliread/utils/*": ["./packages/utils/src/*"],
       "@excaliread/excalidraw-pdf": ["./packages/excalidraw-pdf/src/index.ts"],
-      "@excaliread/excalidraw-pdf/*": ["./packages/excalidraw-pdf/src/*"]
+      "@excaliread/excalidraw-pdf/*": ["./packages/excalidraw-pdf/src/*"],
+      "@excaliread/excalidraw-webpage": ["./packages/excalidraw-webpage/src/index.ts"],
+      "@excaliread/excalidraw-webpage/*": ["./packages/excalidraw-webpage/src/*"],
+      "@excaliread/excalidraw-video": ["./packages/excalidraw-video/src/index.ts"],
+      "@excaliread/excalidraw-video/*": ["./packages/excalidraw-video/src/*"]
     }
   },
   "include": ["packages", "excalidraw-app"],

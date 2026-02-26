@@ -1,27 +1,25 @@
 /**
  * PDF Import Service
- * Handles PDF upload, processing, and conversion to Excalidraw elements
+ * Handles PDF upload, processing, and conversion to Excalidraw ContentFrame elements.
+ *
+ * Uses the Frame Plugin Architecture: each PDF page becomes a "contentframe" element
+ * rendered dynamically by PDFContentPlugin via PDF.js (no static PNG images).
  */
-
-import { nanoid } from "nanoid";
 
 import {
   loadPDFDocument,
-  renderPageToCanvas,
-  canvasToBlob,
-  blobToDataURL,
   extractTextContent,
+  pdfDocumentCache,
 } from "@excaliread/excalidraw-pdf";
+import {
+  newContentFrameElement,
+  syncInvalidIndices,
+} from "@excaliread/element";
 
-import type { PDFPageImageElement } from "@excaliread/excalidraw-pdf";
-
-import type { FileId } from "@excaliread/element/types";
-
-import type { Radians } from "@excaliread/math";
-
+import type { ExcalidrawContentFrameElement } from "@excaliread/element/types";
+import type { PDFContentState } from "@excaliread/excalidraw-pdf";
 import type {
   BinaryFiles,
-  DataURL,
   ExcalidrawImperativeAPI,
 } from "@excaliread/excalidraw/types";
 
@@ -39,11 +37,11 @@ export class PDFImporter {
   constructor(private excalidrawAPI: ExcalidrawImperativeAPI) {}
 
   /**
-   * Import a PDF file
+   * Import a PDF file using the ContentFrame plugin architecture.
    * 1. Upload to backend
-   * 2. Convert each page to image
-   * 3. Extract text positions
-   * 4. Create Excalidraw ImageElements
+   * 2. Load PDF with PDF.js and cache it for the plugin
+   * 3. Extract text positions per page
+   * 4. Create ContentFrame elements (rendered dynamically by PDFContentPlugin)
    * 5. Insert into canvas
    */
   async importPDF(file: File): Promise<void> {
@@ -54,105 +52,60 @@ export class PDFImporter {
       // 2. Load PDF using PDF.js
       const pdfDoc = await loadPDFDocument(file);
 
-      // 3. Process each page
-      const elements: PDFPageImageElement[] = [];
-      const files: BinaryFiles = {};
+      // 3. Store the loaded document in the plugin's cache so PDFContentPlugin
+      //    can access it during rendering (keyed by backend document ID).
+      await pdfDocumentCache.get(uploadResponse.id, async () => pdfDoc);
 
-      const scale = 2.0; // 2x DPI for retina displays
-      let yOffset = 100; // Starting Y position
+      // 4. Process each page → create ContentFrame elements
+      const elements: ExcalidrawContentFrameElement[] = [];
+      const scale = 2.0; // render scale for high-DPI
+      let yOffset = 100; // starting Y position
 
       for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
         const page = await pdfDoc.getPage(pageNum);
+        const viewport = page.getViewport({ scale: 1.0 }); // natural size
 
-        // 3a. Render page to canvas
-        const canvas = await renderPageToCanvas(page, scale);
+        // Extract text content (normalized 0-1 coordinates)
+        const viewportForText = page.getViewport({ scale });
+        const textItems = await extractTextContent(page, viewportForText);
 
-        // 3b. Convert canvas to blob and data URL
-        const blob = await canvasToBlob(canvas);
-        const dataURL = await blobToDataURL(blob);
-
-        // 3c. Extract text content
-        const viewport = page.getViewport({ scale });
-        const textItems = await extractTextContent(page, viewport);
-
-        // 3d. Create file entry
-        const fileId = nanoid() as FileId;
-        files[fileId] = {
-          mimeType: "image/png",
-          id: fileId,
-          dataURL: dataURL as DataURL,
-          created: Date.now(),
+        // Create ContentFrame element via the proper factory
+        const contentState: PDFContentState = {
+          pdfDocumentId: uploadResponse.id,
+          pageIndex: pageNum - 1,
+          renderScale: scale,
+          textContent: textItems,
         };
 
-        // 3e. Create PDFPageImageElement
-        const element = {
-          type: "image",
-          id: nanoid(),
+        const element = newContentFrameElement({
           x: 100,
           y: yOffset,
-          width: viewport.width / scale,
-          height: viewport.height / scale,
-          fileId,
-          status: "saved",
-          opacity: 100,
-          roughness: 0,
-          strokeWidth: 1,
-          strokeColor: "#000000",
-          backgroundColor: "transparent",
-          fillStyle: "solid",
-          strokeStyle: "solid",
-          angle: 0 as Radians,
-          scale: [1, 1] as [1 | -1, 1 | -1],
-          locked: false,
-          isDeleted: false,
-          groupIds: [],
-          frameId: null,
-          roundness: null,
-          boundElements: null,
-          updated: Date.now(),
-          link: null,
-          customData: {
-            excaliread: {
-              type: "pdf-page",
-              pdfDocumentId: uploadResponse.id,
-              pageIndex: pageNum - 1,
-              originalDimensions: {
-                width: viewport.width,
-                height: viewport.height,
-              },
-              textContent: {
-                items: textItems,
-              },
-              renderScale: scale,
-            },
-          },
-          versionNonce: 0,
-          version: 1,
-          index: null as unknown as string,
-          seed: Math.floor(Math.random() * 2 ** 31),
-        } as unknown as PDFPageImageElement;
+          width: viewport.width,
+          height: viewport.height,
+          name: `Page ${pageNum}`,
+          contentType: "pdf",
+          contentSource: uploadResponse.id,
+          contentState: contentState as unknown as Record<string, unknown>,
+        });
 
         elements.push(element);
 
         // Update Y offset for next page (add spacing)
-        yOffset += viewport.height / scale + 100;
+        yOffset += viewport.height + 100;
       }
 
-      // 4. Update Excalidraw scene
+      // 5. Update Excalidraw scene
+      // syncInvalidIndices assigns valid fractional indices to the new
+      // elements (which are created with index: null) so that the Scene
+      // validation doesn't throw InvalidFractionalIndexError.
       const currentElements = this.excalidrawAPI.getSceneElements();
+      const allElements = syncInvalidIndices([...currentElements, ...elements]);
       this.excalidrawAPI.updateScene({
-        elements: [...currentElements, ...elements],
+        elements: allElements,
       });
 
-      // 5. Update files
-      this.excalidrawAPI.addFiles(Object.values(files));
-
       // 6. Save scene to backend
-      await this.saveScene(
-        uploadResponse.id,
-        [...currentElements, ...elements],
-        files,
-      );
+      await this.saveScene(uploadResponse.id, allElements, {});
     } catch (error) {
       console.error("Failed to import PDF:", error);
       throw error;
@@ -188,7 +141,6 @@ export class PDFImporter {
     files: BinaryFiles,
   ): Promise<void> {
     try {
-      // Convert BinaryFiles to plain object
       const filesObj: Record<string, any> = {};
       for (const [id, file] of Object.entries(files)) {
         filesObj[id] = {
@@ -223,7 +175,8 @@ export class PDFImporter {
   }
 
   /**
-   * Load existing scene for a PDF
+   * Load existing scene for a PDF.
+   * Re-loads the PDF into the document cache so the plugin can render it.
    */
   async loadScene(pdfId: string): Promise<void> {
     try {
@@ -238,17 +191,19 @@ export class PDFImporter {
 
       const data = await response.json();
 
-      // Restore elements and files
+      // Restore elements
       this.excalidrawAPI.updateScene({
         elements: data.elements,
       });
 
-      // Restore files
+      // Restore files (for backward compat with older image-based scenes)
       const files: BinaryFiles = {};
       for (const [id, fileData] of Object.entries(data.files || {})) {
         files[id] = fileData as any;
       }
-      this.excalidrawAPI.addFiles(Object.values(files));
+      if (Object.keys(files).length > 0) {
+        this.excalidrawAPI.addFiles(Object.values(files));
+      }
     } catch (error) {
       console.error("Failed to load scene:", error);
       throw error;

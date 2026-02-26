@@ -1,10 +1,13 @@
 # Pylance Import Resolution Fix
 
 ## Problem
+
 Pylance was unable to resolve the import "fastapi" error on line 6 of `app/main.py`.
 
 ## Solution Implemented
+
 Created missing `__init__.py` files in all Python package directories:
+
 - `app/__init__.py`
 - `app/db/__init__.py`
 - `app/routes/__init__.py`
@@ -16,6 +19,7 @@ These files mark the directories as Python packages, allowing proper module reso
 ## Additional Steps to Complete in VS Code
 
 1. **Create or activate a Python virtual environment:**
+
    ```bash
    cd python-backend
    python3 -m venv venv
@@ -25,11 +29,13 @@ These files mark the directories as Python packages, allowing proper module reso
    ```
 
 2. **Install dependencies:**
+
    ```bash
    pip install -r requirements.txt
    ```
 
 3. **Select the correct Python interpreter in VS Code:**
+
    - Press `Cmd+Shift+P` (macOS) or `Ctrl+Shift+P` (Windows/Linux)
    - Type "Python: Select Interpreter"
    - Choose the interpreter from your virtual environment (should show `./venv/bin/python`)
@@ -42,6 +48,7 @@ These files mark the directories as Python packages, allowing proper module reso
 ## Verification
 
 The imports in `app/main.py` should now be properly resolved:
+
 - ✅ `from fastapi import FastAPI`
 - ✅ `from fastapi.middleware.cors import CORSMiddleware`
 - ✅ `from app.db.connection import engine, Base`

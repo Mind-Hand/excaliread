@@ -25,6 +25,7 @@ cp .env.example .env
 ```
 
 编辑 `.env` 文件(已包含正确配置):
+
 ```bash
 DATABASE_URL=postgresql://liliangcai:775277@127.0.0.1:5432/excaliread
 OPENAI_API_KEY=hardware-api-key
@@ -88,6 +89,7 @@ curl -X POST http://localhost:8000/api/pdf/upload \
 ```
 
 预期响应:
+
 ```json
 {
   "id": "uuid-here",
@@ -137,41 +139,43 @@ curl -X POST http://localhost:8000/api/scenes/ \
 
 ```javascript
 // 1. 创建文件选择
-const input = document.createElement('input');
-input.type = 'file';
-input.accept = 'application/pdf';
+const input = document.createElement("input");
+input.type = "file";
+input.accept = "application/pdf";
 
 input.onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
 
-  console.log('📄 Selected:', file.name);
+  console.log("📄 Selected:", file.name);
 
   // 2. 获取 Excalidraw API
   const api = window.excalidrawAPI;
   if (!api) {
-    console.error('❌ Excalidraw API not found');
+    console.error("❌ Excalidraw API not found");
     return;
   }
 
-  console.log('✅ API found');
+  console.log("✅ API found");
 
   try {
     // 3. 动态导入 PDFImporter
-    const { PDFImporter } = await import('./components/PDFImporter/PDFImporter.ts');
+    const { PDFImporter } = await import(
+      "./components/PDFImporter/PDFImporter.ts"
+    );
 
-    console.log('📦 PDFImporter loaded');
+    console.log("📦 PDFImporter loaded");
 
     // 4. 导入 PDF
     const importer = new PDFImporter(api);
-    console.log('⏳ Importing PDF...');
+    console.log("⏳ Importing PDF...");
 
     await importer.importPDF(file);
 
-    console.log('✅ PDF imported successfully!');
-    console.log('📊 Check canvas for PDF pages');
+    console.log("✅ PDF imported successfully!");
+    console.log("📊 Check canvas for PDF pages");
   } catch (error) {
-    console.error('❌ Import failed:', error);
+    console.error("❌ Import failed:", error);
   }
 };
 
@@ -184,6 +188,7 @@ input.click();
 ### ✅ 功能验证清单
 
 #### PDF 导入
+
 - [ ] 可以选择 PDF 文件
 - [ ] 可以拖拽 PDF 文件
 - [ ] 显示上传进度
@@ -193,6 +198,7 @@ input.click();
 - [ ] 页面间距约 100px
 
 #### PDF 渲染
+
 - [ ] PDF 页面清晰可见 (2x DPI)
 - [ ] 页面大小合适
 - [ ] 可以缩放查看
@@ -200,27 +206,31 @@ input.click();
 - [ ] 可以删除页面
 
 #### 元素检查
+
 在浏览器控制台运行:
 
 ```javascript
 // 检查 PDF 页面元素
 const api = window.excalidrawAPI;
 const elements = api.getSceneElements();
-const pdfPages = elements.filter(el =>
-  el.type === 'image' &&
-  el.customData?.excaliread?.type === 'pdf-page'
+const pdfPages = elements.filter(
+  (el) => el.type === "image" && el.customData?.excaliread?.type === "pdf-page",
 );
 
 console.log(`Found ${pdfPages.length} PDF pages`);
 
 // 查看第一页的元数据
 if (pdfPages.length > 0) {
-  console.log('First page metadata:', pdfPages[0].customData.excaliread);
-  console.log('Text items count:', pdfPages[0].customData.excaliread.textContent.items.length);
+  console.log("First page metadata:", pdfPages[0].customData.excaliread);
+  console.log(
+    "Text items count:",
+    pdfPages[0].customData.excaliread.textContent.items.length,
+  );
 }
 ```
 
 预期输出:
+
 ```
 Found 10 PDF pages
 First page metadata: {
@@ -235,6 +245,7 @@ Text items count: 245
 ```
 
 #### 场景持久化
+
 - [ ] PDF 导入后自动保存场景
 - [ ] 刷新页面不丢失数据 (待实现自动加载)
 - [ ] 查看数据库确认保存:
@@ -252,6 +263,7 @@ docker exec -it excaliread-postgres psql -U liliangcai -d excaliread -c "SELECT 
 **症状**: `connection refused` 或 `could not connect`
 
 **解决**:
+
 ```bash
 # 检查 PostgreSQL 状态
 docker ps | grep postgres
@@ -268,6 +280,7 @@ docker logs excaliread-postgres
 **症状**: `blocked by CORS policy`
 
 **解决**: 检查 `python-backend/app/main.py` CORS 配置:
+
 ```python
 origins = ["http://localhost:3000", "http://localhost:5173"]
 ```
@@ -277,12 +290,13 @@ origins = ["http://localhost:3000", "http://localhost:5173"]
 **症状**: 导入成功但画布空白
 
 **检查**:
+
 1. 浏览器控制台是否有错误
 2. PDF.js 是否加载 (查看 Network 标签)
 3. 元素是否正确创建:
 
 ```javascript
-window.excalidrawAPI.getSceneElements().length
+window.excalidrawAPI.getSceneElements().length;
 ```
 
 ### 问题 4: 文本坐标为空
@@ -296,6 +310,7 @@ window.excalidrawAPI.getSceneElements().length
 ### 问题 5: 后端 500 错误
 
 **检查后端日志**:
+
 ```bash
 # 查看完整错误信息
 tail -f python-backend/app.log  # 如果有日志文件
@@ -304,6 +319,7 @@ tail -f python-backend/app.log  # 如果有日志文件
 ```
 
 常见原因:
+
 - 数据库表不存在 → 运行 `init.sql`
 - Python 依赖缺失 → 运行 `pip install -r requirements.txt`
 
@@ -314,12 +330,13 @@ tail -f python-backend/app.log  # 如果有日志文件
 测试不同大小的 PDF:
 
 | PDF 大小 | 页数 | 导入时间 | 内存占用 |
-|---------|------|---------|---------|
-| 1 MB    | 10   | ~5s     | ~20 MB  |
-| 5 MB    | 50   | ~15s    | ~80 MB  |
-| 10 MB   | 100  | ~30s    | ~150 MB |
+| -------- | ---- | -------- | -------- |
+| 1 MB     | 10   | ~5s      | ~20 MB   |
+| 5 MB     | 50   | ~15s     | ~80 MB   |
+| 10 MB    | 100  | ~30s     | ~150 MB  |
 
 **注意**: 首次导入较慢,因为需要:
+
 1. 上传 PDF 到后端
 2. 渲染每页为高清图片
 3. 提取文字坐标
@@ -345,14 +362,9 @@ Day 5-7 功能被认为完成,当满足:
 ## 🎯 下一步 (Week 2)
 
 Week 2 将实现:
+
 - Day 8-9: 文字选择工具
 - Day 10-11: 标注卡片创建
 - Day 12-14: 标注管理和 AI 功能
 
-当前你可以:
-✅ 导入 PDF
-✅ 查看 PDF 页面
-✅ 移动/缩放/删除页面
-⏳ 选择文字 (待实现)
-⏳ 创建标注 (待实现)
-⏳ 使用 AI (待实现)
+当前你可以: ✅ 导入 PDF ✅ 查看 PDF 页面 ✅ 移动/缩放/删除页面 ⏳ 选择文字 (待实现) ⏳ 创建标注 (待实现) ⏳ 使用 AI (待实现)

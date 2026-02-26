@@ -1,8 +1,6 @@
 # Frame Plugin Architecture Design
 
-**Date**: 2026-02-26
-**Status**: Approved
-**Author**: Design session with Claude
+**Date**: 2026-02-26 **Status**: Approved **Author**: Design session with Claude
 
 ## Problem
 
@@ -60,13 +58,14 @@ New element type added to the `ExcalidrawElement` union:
 type ExcalidrawContentFrameElement = _ExcalidrawElementBase & {
   type: "contentframe";
   name: string | null;
-  contentType: string;                    // "pdf" | "webpage" | "video" | ...
-  contentSource: string;                  // URL or backend reference ID
-  contentState: Record<string, unknown>;  // Plugin-specific state
+  contentType: string; // "pdf" | "webpage" | "video" | ...
+  contentSource: string; // URL or backend reference ID
+  contentState: Record<string, unknown>; // Plugin-specific state
 };
 ```
 
 Key decisions:
+
 - `contentType` is a string (not enum) — plugins register freely
 - `contentState` is generic JSON — each plugin defines its own schema
 - Inherits base element properties (x, y, width, height, angle) for drag/scale/rotate
@@ -103,9 +102,18 @@ interface ContentPlugin {
 
   onZoomChange?(element: ExcalidrawContentFrameElement, zoom: number): void;
 
-  onPointerDown?(element: ExcalidrawContentFrameElement, event: ContentFramePointerEvent): boolean;
-  onPointerMove?(element: ExcalidrawContentFrameElement, event: ContentFramePointerEvent): boolean;
-  onPointerUp?(element: ExcalidrawContentFrameElement, event: ContentFramePointerEvent): boolean;
+  onPointerDown?(
+    element: ExcalidrawContentFrameElement,
+    event: ContentFramePointerEvent,
+  ): boolean;
+  onPointerMove?(
+    element: ExcalidrawContentFrameElement,
+    event: ContentFramePointerEvent,
+  ): boolean;
+  onPointerUp?(
+    element: ExcalidrawContentFrameElement,
+    event: ContentFramePointerEvent,
+  ): boolean;
 
   onMount?(element: ExcalidrawContentFrameElement): Promise<void>;
   onUnmount?(element: ExcalidrawContentFrameElement): void;
@@ -163,7 +171,7 @@ PDF.js `PDFPageProxy.render()` draws directly to Canvas, replacing static PNG.
 ### Three-Level Cache
 
 | Level | Condition | Behavior |
-|-------|-----------|----------|
+| --- | --- | --- |
 | L1 hit | Cache scale vs target scale diff < 0.3 | Direct drawImage, zero latency |
 | L2 approx | Has cache but diff 0.3~0.5 | Draw old cache, async re-render |
 | L3 miss | First load or page switch | Show loading placeholder, async render |
@@ -201,7 +209,7 @@ With Frame architecture, PDF.js TextLayer data is directly available. Plugin han
 ### Rendering Technique Comparison
 
 | Plugin | Rendering | Interaction | Caching |
-|--------|-----------|-------------|---------|
+| --- | --- | --- | --- |
 | PDF | PDF.js → OffscreenCanvas → drawImage | Plugin pointer events | Three-level + zoom-based |
 | Webpage | Canvas title bar + iframe overlay | iframe native | Static screenshot for export |
 | Video | HTMLVideoElement → drawImage per frame | Plugin pointer events | None, real-time frames |
@@ -224,7 +232,7 @@ Intercepts pointer events before Excalidraw's default handler. Transforms canvas
 ### Two Interaction Modes
 
 | Mode | Behavior | Trigger |
-|------|----------|---------|
+| --- | --- | --- |
 | Canvas mode (default) | Drag/scale/rotate Frame like any element | Single click |
 | Content mode | Events routed to plugin (text select, video play) | Double-click to enter, ESC to exit |
 
@@ -233,6 +241,7 @@ AppState extension: `activeContentFrameId: string | null`
 Event routing only activates when `activeContentFrameId` matches the hit frame. Canvas mode uses Excalidraw's default behavior.
 
 Visual feedback in Content mode:
+
 - Blue highlight border + shadow on active frame
 - Slight dimming of area outside frame
 - Cursor changes based on plugin response
@@ -243,11 +252,11 @@ Visual feedback in Content mode:
 
 `ContentFrameVisibility.classify()` splits all ContentFrames into three groups:
 
-| Group | Rendering | Memory |
-|-------|-----------|--------|
-| visible (in viewport) | Full quality at current zoom | High |
-| preload (within 500px margin) | Low-res thumbnail (0.5x) | Medium |
-| offscreen | Not rendered, metadata only | Zero |
+| Group                         | Rendering                    | Memory |
+| ----------------------------- | ---------------------------- | ------ |
+| visible (in viewport)         | Full quality at current zoom | High   |
+| preload (within 500px margin) | Low-res thumbnail (0.5x)     | Medium |
+| offscreen                     | Not rendered, metadata only  | Zero   |
 
 ### Lifecycle Integration
 
@@ -260,7 +269,7 @@ Static scene render loop calls `onMount()` for visible/preload elements and `onU
 ### Performance Targets
 
 | Metric | MVP (PNG) | Frame Architecture |
-|--------|-----------|-------------------|
+| --- | --- | --- |
 | 50-page PDF import | < 30s (render all PNGs) | < 5s (metadata only) |
 | Memory (50 pages) | ~400MB | ~80MB (max 20 cached) |
 | Zoom clarity | Fixed resolution, blurs | Real-time re-render, always sharp |
@@ -285,16 +294,16 @@ No changes needed. Scene API stores/returns JSONB transparently. Backend does no
 
 ### Export
 
-| Format | ContentFrame handling |
-|--------|---------------------|
-| Excalidraw JSON | Serialize as-is |
-| PNG/SVG export | plugin.render() draws to export canvas |
-| Clipboard | Same as PNG export |
+| Format          | ContentFrame handling                  |
+| --------------- | -------------------------------------- |
+| Excalidraw JSON | Serialize as-is                        |
+| PNG/SVG export  | plugin.render() draws to export canvas |
+| Clipboard       | Same as PNG export                     |
 
 ## Excalidraw Core Modification Checklist
 
 | File | Change | Scope |
-|------|--------|-------|
+| --- | --- | --- |
 | `packages/element/src/types.ts` | Add `ExcalidrawContentFrameElement`, add to union | Type system |
 | `packages/element/src/typeChecks.ts` | Add `isContentFrameElement()` | Type guard |
 | `packages/element/src/newElement.ts` | Add `newContentFrameElement()` factory | Element creation |
@@ -308,11 +317,11 @@ No changes needed. Scene API stores/returns JSONB transparently. Backend does no
 
 ### New Packages
 
-| Package | Responsibility |
-|---------|---------------|
-| `packages/excalidraw-pdf` | Upgrade existing — PDFContentPlugin |
+| Package                       | Responsibility                              |
+| ----------------------------- | ------------------------------------------- |
+| `packages/excalidraw-pdf`     | Upgrade existing — PDFContentPlugin         |
 | `packages/excalidraw-webpage` | New — WebpageContentPlugin + iframe overlay |
-| `packages/excalidraw-video` | New — VideoContentPlugin |
+| `packages/excalidraw-video`   | New — VideoContentPlugin                    |
 
 ### Unchanged
 

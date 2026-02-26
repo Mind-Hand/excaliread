@@ -3,8 +3,9 @@
  * Handle conversions between screen, canvas, and element coordinate systems
  */
 
-import type { Rectangle, PDFPageImageElement } from "../types/elements";
 import type { AppState } from "@excaliread/excalidraw/types";
+
+import type { Rectangle, PDFPageImageElement } from "../types/elements";
 
 /**
  * Convert screen coordinates to canvas coordinates

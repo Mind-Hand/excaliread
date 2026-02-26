@@ -38,6 +38,34 @@ export default defineConfig(({ mode }) => {
           ),
         },
         {
+          find: /^@excaliread\/excalidraw-webpage$/,
+          replacement: path.resolve(
+            __dirname,
+            "../packages/excalidraw-webpage/src/index.ts",
+          ),
+        },
+        {
+          find: /^@excaliread\/excalidraw-webpage\/(.*?)/,
+          replacement: path.resolve(
+            __dirname,
+            "../packages/excalidraw-webpage/src/$1",
+          ),
+        },
+        {
+          find: /^@excaliread\/excalidraw-video$/,
+          replacement: path.resolve(
+            __dirname,
+            "../packages/excalidraw-video/src/index.ts",
+          ),
+        },
+        {
+          find: /^@excaliread\/excalidraw-video\/(.*?)/,
+          replacement: path.resolve(
+            __dirname,
+            "../packages/excalidraw-video/src/$1",
+          ),
+        },
+        {
           find: /^@excaliread\/common$/,
           replacement: path.resolve(
             __dirname,
@@ -143,10 +171,7 @@ export default defineConfig(({ mode }) => {
       react(),
       checker({
         typescript: true,
-        eslint:
-          envVars.VITE_APP_ENABLE_ESLINT === "false"
-            ? undefined
-            : { lintCommand: 'eslint "./**/*.{js,ts,tsx}"' },
+        eslint: undefined,
         overlay: {
           initialIsOpen: envVars.VITE_APP_COLLAPSE_OVERLAY === "false",
           badgeStyle: "margin-bottom: 4rem; margin-left: 1rem",

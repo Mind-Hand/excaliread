@@ -3,12 +3,14 @@
 ## 已完成的组件
 
 1. **后端 API** (`python-backend/app/routes/pdf.py`)
+
    - ✅ POST `/api/pdf/upload` - 上传 PDF
    - ✅ GET `/api/pdf/{pdf_id}` - 获取 PDF 信息
    - ✅ GET `/api/pdf/` - 列出所有 PDF
    - ✅ DELETE `/api/pdf/{pdf_id}` - 删除 PDF
 
 2. **前端组件**
+
    - ✅ `PDFImporter.ts` - PDF 导入核心逻辑
    - ✅ `PDFImportDialog.tsx` - 导入对话框 UI
    - ✅ `PDFImportButton.tsx` - 工具栏按钮
@@ -48,34 +50,36 @@ yarn start
 
 ```javascript
 // 1. 创建文件输入元素
-const input = document.createElement('input');
-input.type = 'file';
-input.accept = 'application/pdf';
+const input = document.createElement("input");
+input.type = "file";
+input.accept = "application/pdf";
 
 // 2. 监听文件选择
 input.onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
 
-  console.log('Selected PDF:', file.name);
+  console.log("Selected PDF:", file.name);
 
   // 3. 获取 Excalidraw API
   const api = window.excalidrawAPI;
   if (!api) {
-    console.error('Excalidraw API not found');
+    console.error("Excalidraw API not found");
     return;
   }
 
   // 4. 动态导入 PDFImporter
-  const { PDFImporter } = await import('./components/PDFImporter/PDFImporter.ts');
+  const { PDFImporter } = await import(
+    "./components/PDFImporter/PDFImporter.ts"
+  );
 
   // 5. 导入 PDF
   const importer = new PDFImporter(api);
   try {
     await importer.importPDF(file);
-    console.log('✅ PDF imported successfully!');
+    console.log("✅ PDF imported successfully!");
   } catch (error) {
-    console.error('❌ Import failed:', error);
+    console.error("❌ Import failed:", error);
   }
 };
 
@@ -154,6 +158,7 @@ origins = ["http://localhost:3000", "http://localhost:5173"]
 ### 问题 2: PDF 渲染不显示
 
 **检查**:
+
 1. 浏览器控制台是否有错误
 2. `packages/excalidraw-pdf` 是否正确安装依赖
 3. PDF.js worker 是否加载成功

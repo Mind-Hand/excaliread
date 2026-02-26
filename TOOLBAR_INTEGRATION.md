@@ -15,6 +15,7 @@ import { ExcalireadToolbar } from "./components/ExcalireadToolbar";
 在 `App.tsx` 的 `<Excalidraw>` 组件**内部**添加工具栏:
 
 找到这一行:
+
 ```tsx
 <Excalidraw
   ...
@@ -77,6 +78,7 @@ yarn start
 ### 验证
 
 启动后,你应该在右上角看到一个工具栏:
+
 - 显示 "Excaliread" 品牌
 - "导入 PDF" 按钮
 - MVP 标签和版本号
@@ -91,7 +93,7 @@ yarn start
 
 ```scss
 .excaliread-toolbar {
-  top: 60px;  // 调整垂直位置
+  top: 60px; // 调整垂直位置
   right: 12px; // 调整水平位置
 }
 ```
@@ -99,5 +101,6 @@ yarn start
 ## 移动端适配
 
 工具栏已支持响应式设计:
+
 - 移动端隐藏部分文本,只显示图标
 - 自动调整间距和尺寸

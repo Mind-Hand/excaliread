@@ -23,6 +23,7 @@ class User(Base):
     # Relationships
     pdf_documents = relationship("PDFDocument", back_populates="user", cascade="all, delete-orphan")
     scenes = relationship("ExcalidrawScene", back_populates="user", cascade="all, delete-orphan")
+    video_documents = relationship("VideoDocument", back_populates="user", cascade="all, delete-orphan")
 
 
 class PDFDocument(Base):
@@ -86,4 +87,26 @@ class Annotation(Base):
     __table_args__ = (
         Index("idx_scene", "scene_id"),
         Index("idx_page", "scene_id", "pdf_page"),
+    )
+
+
+class VideoDocument(Base):
+    __tablename__ = "video_documents"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    url = Column(Text, nullable=False)
+    title = Column(String(500))  # YouTube title, null for direct video URLs
+    is_youtube = Column(Integer, default=0)  # 1 = YouTube, 0 = direct URL
+    youtube_video_id = Column(String(20))  # YouTube video ID (11 chars typically)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relationships
+    user = relationship("User", back_populates="video_documents")
+
+    # Indexes
+    __table_args__ = (
+        Index("idx_video_user", "user_id"),
+        Index("idx_video_url", "url"),
     )

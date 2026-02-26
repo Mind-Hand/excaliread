@@ -320,3 +320,6 @@ export { isElementLink } from "@excaliread/element";
 export { setCustomTextMetricsProvider } from "@excaliread/element";
 
 export { CommandPalette } from "./components/CommandPalette/CommandPalette";
+
+export { pluginRegistry } from "./pluginRegistry";
+export type { ContentPlugin, ContentFramePointerEvent } from "./pluginRegistry";

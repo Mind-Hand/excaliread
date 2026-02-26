@@ -1,6 +1,4 @@
-import type {
-  ExcalidrawContentFrameElement,
-} from "@excaliread/element/types";
+import type { ExcalidrawContentFrameElement } from "@excaliread/element/types";
 
 import type { AppState, StaticCanvasAppState } from "./types";
 
@@ -44,10 +42,7 @@ export interface ContentPlugin {
   ): void;
 
   /** Called when zoom level changes, allowing plugin to adjust render quality */
-  onZoomChange?(
-    element: ExcalidrawContentFrameElement,
-    zoom: number,
-  ): void;
+  onZoomChange?(element: ExcalidrawContentFrameElement, zoom: number): void;
 
   /** Pointer event handlers for Content mode interaction */
   onPointerDown?(

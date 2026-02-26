@@ -82,6 +82,11 @@ export const shouldTestInside = (element: ExcalidrawElement) => {
     return false;
   }
 
+  // ContentFrame elements should always be hittable from inside
+  if (element.type === "contentframe") {
+    return true;
+  }
+
   const isDraggableFromInside =
     !isTransparent(element.backgroundColor) ||
     hasBoundTextElement(element) ||

@@ -1,15 +1,14 @@
-import type { Radians } from "@excaliread/math";
+import { isContentFrameElement } from "@excaliread/element";
 
 import type {
   ExcalidrawContentFrameElement,
   ExcalidrawElement,
 } from "@excaliread/element/types";
 
-import { isContentFrameElement } from "@excaliread/element";
+import { pluginRegistry } from "./pluginRegistry";
 
 import type { AppState } from "./types";
 
-import { pluginRegistry } from "./pluginRegistry";
 import type { ContentFramePointerEvent } from "./pluginRegistry";
 
 /**
@@ -34,21 +33,29 @@ export class ContentFrameEventRouter {
     canvasY: number,
     appState: AppState,
   ): string | null {
+    console.log("[EventRouter] handleDoubleClick at scene:", canvasX, canvasY);
     // Find the topmost contentframe element at this position
     for (let i = elements.length - 1; i >= 0; i--) {
       const element = elements[i];
       if (
         !element.isDeleted &&
-        isContentFrameElement(element) &&
-        ContentFrameEventRouter.hitTest(element, canvasX, canvasY, appState)
+        isContentFrameElement(element)
       ) {
-        const plugin = pluginRegistry.get(element.contentType);
-        if (plugin) {
-          plugin.onActivate?.(element);
-          return element.id;
+        console.log("[EventRouter] checking contentframe:", element.id,
+          "pos:", element.x, element.y, "size:", element.width, "x", element.height);
+        const hit = ContentFrameEventRouter.hitTest(element, canvasX, canvasY, appState);
+        console.log("[EventRouter] hitTest:", hit);
+        if (hit) {
+          const plugin = pluginRegistry.get(element.contentType);
+          if (plugin) {
+            console.log("[EventRouter] activating Content mode for", element.id);
+            plugin.onActivate?.(element);
+            return element.id;
+          }
         }
       }
     }
+    console.log("[EventRouter] no contentframe hit");
     return null;
   }
 
@@ -93,10 +100,24 @@ export class ContentFrameEventRouter {
       appState,
     );
     if (!element) {
+      console.log("[EventRouter] routePointerDown: no active element");
+      return false;
+    }
+
+    console.log("[EventRouter] routePointerDown: element", element.id,
+      "pos:", element.x, element.y, "size:", element.width, "x", element.height,
+      "click scene:", canvasX, canvasY);
+
+    // Only route to plugin if click is inside the active frame
+    const isHit = ContentFrameEventRouter.hitTest(element, canvasX, canvasY, appState);
+    console.log("[EventRouter] hitTest result:", isHit);
+    if (!isHit) {
       return false;
     }
 
     const plugin = pluginRegistry.get(element.contentType);
+    console.log("[EventRouter] plugin for", element.contentType, ":", !!plugin,
+      "hasOnPointerDown:", !!plugin?.onPointerDown);
     if (!plugin?.onPointerDown) {
       return false;
     }
@@ -108,7 +129,11 @@ export class ContentFrameEventRouter {
       appState,
       nativeEvent,
     );
-    return plugin.onPointerDown(element, event);
+    console.log("[EventRouter] transformed event: localX:", event.localX,
+      "localY:", event.localY);
+    const result = plugin.onPointerDown(element, event);
+    console.log("[EventRouter] plugin.onPointerDown returned:", result);
+    return result;
   }
 
   /**
@@ -210,12 +235,7 @@ export class ContentFrameEventRouter {
 
     // Dim area outside frame
     context.fillStyle = "rgba(0, 0, 0, 0.1)";
-    context.fillRect(
-      0,
-      0,
-      context.canvas.width,
-      context.canvas.height,
-    );
+    context.fillRect(0, 0, context.canvas.width, context.canvas.height);
     context.clearRect(x, y, w, h);
 
     // Blue highlight border
@@ -247,27 +267,27 @@ export class ContentFrameEventRouter {
   }
 
   /**
-   * Simple hit test: check if canvas coordinates are within the element bounds.
-   * Does not account for rotation — a more advanced version would use
-   * coordinate rotation to handle angled elements.
+   * Simple hit test: check if scene coordinates are within the element bounds.
+   * Handles rotation by transforming into element-local space.
    */
   private static hitTest(
     element: ExcalidrawContentFrameElement,
-    canvasX: number,
-    canvasY: number,
-    appState: AppState,
+    sceneX: number,
+    sceneY: number,
+    _appState: AppState,
   ): boolean {
-    const ex = element.x + appState.scrollX;
-    const ey = element.y + appState.scrollY;
+    // Element position is in scene coordinates
+    const ex = element.x;
+    const ey = element.y;
 
     if (element.angle !== 0) {
-      // Transform canvas point into element-local space to handle rotation
+      // Transform scene point into element-local space to handle rotation
       const cx = ex + element.width / 2;
       const cy = ey + element.height / 2;
       const cos = Math.cos(-element.angle as number);
       const sin = Math.sin(-element.angle as number);
-      const dx = canvasX - cx;
-      const dy = canvasY - cy;
+      const dx = sceneX - cx;
+      const dy = sceneY - cy;
       const localX = dx * cos - dy * sin + element.width / 2;
       const localY = dx * sin + dy * cos + element.height / 2;
       return (
@@ -279,26 +299,27 @@ export class ContentFrameEventRouter {
     }
 
     return (
-      canvasX >= ex &&
-      canvasX <= ex + element.width &&
-      canvasY >= ey &&
-      canvasY <= ey + element.height
+      sceneX >= ex &&
+      sceneX <= ex + element.width &&
+      sceneY >= ey &&
+      sceneY <= ey + element.height
     );
   }
 
   /**
-   * Transform canvas coordinates to frame-local coordinates,
-   * accounting for element position, scroll, and rotation.
+   * Transform scene coordinates to frame-local coordinates,
+   * accounting for element position and rotation.
    */
   private static transformEvent(
     element: ExcalidrawContentFrameElement,
-    canvasX: number,
-    canvasY: number,
-    appState: AppState,
+    sceneX: number,
+    sceneY: number,
+    _appState: AppState,
     nativeEvent: PointerEvent,
   ): ContentFramePointerEvent {
-    const ex = element.x + appState.scrollX;
-    const ey = element.y + appState.scrollY;
+    // Element position is in scene coordinates
+    const ex = element.x;
+    const ey = element.y;
 
     let localX: number;
     let localY: number;
@@ -308,20 +329,20 @@ export class ContentFrameEventRouter {
       const cy = ey + element.height / 2;
       const cos = Math.cos(-(element.angle as number));
       const sin = Math.sin(-(element.angle as number));
-      const dx = canvasX - cx;
-      const dy = canvasY - cy;
+      const dx = sceneX - cx;
+      const dy = sceneY - cy;
       localX = dx * cos - dy * sin + element.width / 2;
       localY = dx * sin + dy * cos + element.height / 2;
     } else {
-      localX = canvasX - ex;
-      localY = canvasY - ey;
+      localX = sceneX - ex;
+      localY = sceneY - ey;
     }
 
     return {
       localX,
       localY,
-      canvasX,
-      canvasY,
+      canvasX: sceneX,
+      canvasY: sceneY,
       nativeEvent,
     };
   }

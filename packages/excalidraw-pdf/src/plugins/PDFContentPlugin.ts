@@ -5,15 +5,19 @@
  * cache system for optimal performance during zoom/scroll.
  */
 import * as pdfjs from "pdfjs-dist";
+
+import type { ExcalidrawContentFrameElement } from "@excaliread/element/types";
+import type {
+  ContentPlugin,
+  ContentFramePointerEvent,
+} from "@excaliread/excalidraw/pluginRegistry";
+import type { StaticCanvasAppState } from "@excaliread/excalidraw/types";
+import type { StaticCanvasRenderConfig } from "@excaliread/excalidraw/scene/types";
+
 import type {
   PDFDocumentProxy,
   PDFPageProxy,
 } from "pdfjs-dist/types/src/display/api";
-
-import type { ExcalidrawContentFrameElement } from "@excaliread/element/types";
-import type { ContentPlugin, ContentFramePointerEvent } from "@excaliread/excalidraw/pluginRegistry";
-import type { StaticCanvasAppState } from "@excaliread/excalidraw/types";
-import type { StaticCanvasRenderConfig } from "@excaliread/excalidraw/scene/types";
 
 /** PDF-specific contentState schema */
 export interface PDFContentState {
@@ -162,7 +166,8 @@ export const PDFContentPlugin: ContentPlugin = {
       return;
     }
 
-    const targetScale = (appState.zoom?.value ?? 1) * (state.renderScale || 2.0);
+    const targetScale =
+      (appState.zoom?.value ?? 1) * (state.renderScale || 2.0);
     const cached = pageCanvasCache.get(state.pdfDocumentId, state.pageIndex);
 
     if (cached) {
@@ -183,14 +188,15 @@ export const PDFContentPlugin: ContentPlugin = {
     }
 
     // L3 miss: show loading placeholder, async render
-    renderLoadingPlaceholder(element, context, `Loading page ${state.pageIndex + 1}...`);
+    renderLoadingPlaceholder(
+      element,
+      context,
+      `Loading page ${state.pageIndex + 1}...`,
+    );
     triggerAsyncRerender(element, state, targetScale);
   },
 
-  onZoomChange(
-    element: ExcalidrawContentFrameElement,
-    zoom: number,
-  ): void {
+  onZoomChange(element: ExcalidrawContentFrameElement, zoom: number): void {
     // Zoom changes are handled automatically through the three-level cache
     // in the render method. No additional action needed here.
   },

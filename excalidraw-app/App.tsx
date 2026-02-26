@@ -5,7 +5,11 @@ import {
   CaptureUpdateAction,
   reconcileElements,
   useEditorInterface,
+  pluginRegistry,
 } from "@excaliread/excalidraw";
+import { PDFContentPlugin } from "@excaliread/excalidraw-pdf";
+import { WebpageContentPlugin } from "@excaliread/excalidraw-webpage";
+import { VideoContentPlugin, setVideoRenderCallback } from "@excaliread/excalidraw-video";
 import { trackEvent } from "@excaliread/excalidraw/analytics";
 import { getDefaultAppState } from "@excaliread/excalidraw/appState";
 import {
@@ -48,6 +52,7 @@ import {
   youtubeIcon,
 } from "@excaliread/excalidraw/components/icons";
 import { isElementLink } from "@excaliread/element";
+import { ShapeCache } from "@excaliread/element";
 import {
   bumpElementVersions,
   restoreAppState,
@@ -145,8 +150,15 @@ import "./index.scss";
 import { ExcalidrawPlusPromoBanner } from "./components/ExcalidrawPlusPromoBanner";
 import { AppSidebar } from "./components/AppSidebar";
 import { PDFToolbarButton } from "./components/PDFToolbarButton";
+import { WebToolbarButton } from "./components/WebToolbarButton";
+import { VideoToolbarButton } from "./components/VideoToolbarButton";
 
 import type { CollabAPI } from "./collab/Collab";
+
+// --- Register Content Frame Plugins ---
+pluginRegistry.register(PDFContentPlugin);
+pluginRegistry.register(WebpageContentPlugin);
+pluginRegistry.register(VideoContentPlugin);
 
 polyfill();
 
@@ -418,6 +430,44 @@ const ExcalidrawWrapper = () => {
   });
 
   const [, forceRefresh] = useState(false);
+
+  // Connect video plugin render callback to force scene re-render.
+  //
+  // How the render pipeline works:
+  // 1. ShapeCache.delete(element) clears the elementWithCanvasCache for the element,
+  //    forcing generateElementWithCanvas() to re-call drawElementOnCanvas() → plugin.render()
+  //    which draws the latest video frame via context.drawImage(videoElement, ...)
+  // 2. scene.triggerUpdate() regenerates sceneNonce, which is the cache key for
+  //    StaticCanvas (React.memo areEqual) — causing it to re-render
+  // 3. We avoid modifying refresh() which is a public API; instead we use updateScene
+  //    with the existing elements to trigger replaceAllElements → triggerUpdate
+  useEffect(() => {
+    if (excalidrawAPI) {
+      setVideoRenderCallback((elementId?: string) => {
+        // Invalidate the canvas cache for the specific video element
+        // so the next render calls plugin.render() with fresh video frame
+        if (elementId) {
+          const elements = excalidrawAPI.getSceneElementsIncludingDeleted();
+          const element = elements.find((el) => el.id === elementId);
+          if (element) {
+            // ShapeCache.delete() also clears elementWithCanvasCache
+            ShapeCache.delete(element);
+          }
+        }
+
+        // updateScene with elements triggers replaceAllElements → triggerUpdate()
+        // which regenerates sceneNonce, busting the StaticCanvas memo cache
+        const elements = excalidrawAPI.getSceneElementsIncludingDeleted();
+        excalidrawAPI.updateScene({
+          elements,
+          captureUpdate: CaptureUpdateAction.NEVER,
+        });
+      });
+    }
+    return () => {
+      setVideoRenderCallback(() => {});
+    };
+  }, [excalidrawAPI]);
 
   useEffect(() => {
     if (isDevEnv()) {
@@ -952,6 +1002,8 @@ const ExcalidrawWrapper = () => {
 
         <TTDDialogTrigger />
         {excalidrawAPI && <PDFToolbarButton excalidrawAPI={excalidrawAPI} />}
+        {excalidrawAPI && <WebToolbarButton excalidrawAPI={excalidrawAPI} />}
+        {excalidrawAPI && <VideoToolbarButton excalidrawAPI={excalidrawAPI} />}
         {isCollaborating && isOffline && (
           <div className="alertalert--warning">
             {t("alerts.collabOfflineWarning")}

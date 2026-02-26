@@ -1,13 +1,13 @@
+import { isContentFrameElement } from "@excaliread/element";
+
 import type {
   ExcalidrawContentFrameElement,
   ExcalidrawElement,
 } from "@excaliread/element/types";
 
-import { isContentFrameElement } from "@excaliread/element";
+import { pluginRegistry } from "./pluginRegistry";
 
 import type { AppState } from "./types";
-
-import { pluginRegistry } from "./pluginRegistry";
 
 /**
  * Visibility group for a ContentFrame element.
@@ -105,6 +105,8 @@ export class ContentFrameVisibility {
       if (shouldBeMounted && !isMounted) {
         // Mount
         const plugin = pluginRegistry.get(element.contentType);
+        console.log("[ContentFrameVisibility] Mounting element:", element.id,
+          "contentType:", element.contentType, "pluginFound:", !!plugin);
         plugin?.onMount?.(element);
         newMountedIds.add(element.id);
       } else if (shouldBeMounted && isMounted) {
@@ -184,7 +186,9 @@ export class ContentFrameCanvasCache {
 
   get(
     elementId: string,
-  ): { canvas: HTMLCanvasElement | OffscreenCanvas; scale: number } | undefined {
+  ):
+    | { canvas: HTMLCanvasElement | OffscreenCanvas; scale: number }
+    | undefined {
     const entry = this.cache.get(elementId);
     if (entry) {
       // Move to end (most recently used) by re-inserting

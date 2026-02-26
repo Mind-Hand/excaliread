@@ -8,8 +8,6 @@ import React, {
   cloneElement,
 } from "react";
 
-import type * as TExcalidraw from "@excalidraw/excalidraw";
-import type { ImportedLibraryData } from "@excalidraw/excalidraw/data/types";
 import type {
   NonDeletedExcalidrawElement,
   Theme,
@@ -38,6 +36,9 @@ import MobileFooter from "./MobileFooter";
 import ExampleSidebar from "./sidebar/ExampleSidebar";
 
 import "./ExampleApp.scss";
+
+import type { ImportedLibraryData } from "@excalidraw/excalidraw/data/types";
+import type * as TExcalidraw from "@excalidraw/excalidraw";
 
 import type { ResolvablePromise } from "../utils";
 

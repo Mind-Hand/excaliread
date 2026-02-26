@@ -1,11 +1,17 @@
 /**
  * VideoContentPlugin — ContentPlugin implementation for video embedding.
  *
- * Uses HTMLVideoElement and context.drawImage() to render video frames
- * directly to the canvas. Supports play/pause/seek via pointer events.
+ * Supports two video source types:
+ * - **Direct URLs** (MP4, WebM, OGG): Rendered via HTMLVideoElement + canvas drawImage()
+ * - **YouTube URLs**: Rendered via iframe overlay (similar to WebpageContentPlugin)
+ *
+ * YouTube videos display their title above the player. Direct URLs do not show a title.
  */
 import type { ExcalidrawContentFrameElement } from "@excaliread/element/types";
-import type { ContentPlugin, ContentFramePointerEvent } from "@excaliread/excalidraw/pluginRegistry";
+import type {
+  ContentPlugin,
+  ContentFramePointerEvent,
+} from "@excaliread/excalidraw/pluginRegistry";
 import type { StaticCanvasAppState } from "@excaliread/excalidraw/types";
 import type { StaticCanvasRenderConfig } from "@excaliread/excalidraw/scene/types";
 
@@ -22,6 +28,34 @@ export interface VideoContentState {
   muted?: boolean;
   /** Poster image URL for preview */
   posterUrl?: string;
+  /** Video title (only set for YouTube videos) */
+  title?: string;
+  /** Whether this is a YouTube video */
+  isYouTube?: boolean;
+  /** YouTube video ID (extracted from URL) */
+  youtubeVideoId?: string;
+}
+
+// --- YouTube URL detection & helpers ---
+
+const YOUTUBE_REGEX =
+  /(?:youtube\.com\/(?:watch\?(?:[^&]*&)*v=|embed\/|v\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+
+export function isYouTubeUrl(url: string): boolean {
+  return YOUTUBE_REGEX.test(url);
+}
+
+export function extractYouTubeVideoId(url: string): string | null {
+  const match = url.match(YOUTUBE_REGEX);
+  return match ? match[1] : null;
+}
+
+function getYouTubeEmbedUrl(videoId: string): string {
+  return `https://www.youtube.com/embed/${videoId}?enablejsapi=1&autoplay=0&rel=0`;
+}
+
+function getYouTubeThumbnailUrl(videoId: string): string {
+  return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
 }
 
 /** Control bar configuration */
@@ -29,16 +63,29 @@ const CONTROL_BAR_HEIGHT = 36;
 const CONTROL_BAR_BG = "rgba(0, 0, 0, 0.7)";
 const CONTROL_BAR_FG = "#ffffff";
 
-/** Map of element ID to managed video element */
+/** Title bar height for YouTube videos */
+const TITLE_BAR_HEIGHT = 32;
+
+/** Map of element ID to managed video element (for direct URLs) */
 const videoMap = new Map<
   string,
   { video: HTMLVideoElement; animFrameId: number | null }
 >();
 
-/** Request a canvas re-render (would be connected to the scene refresh mechanism) */
-let requestRender: (() => void) | null = null;
+/** Map of element ID to managed iframe element (for YouTube) */
+const youtubeIframeMap = new Map<string, HTMLIFrameElement>();
 
-export function setVideoRenderCallback(callback: () => void): void {
+/** Map of element ID to thumbnail Image (for YouTube canvas preview) */
+const thumbnailMap = new Map<string, HTMLImageElement>();
+
+/**
+ * Request a canvas re-render for a specific element.
+ * The callback receives the element ID so the caller can invalidate
+ * the correct element's canvas cache before triggering a scene update.
+ */
+let requestRender: ((elementId?: string) => void) | null = null;
+
+export function setVideoRenderCallback(callback: (elementId?: string) => void): void {
   requestRender = callback;
 }
 
@@ -52,113 +99,104 @@ export const VideoContentPlugin: ContentPlugin = {
     _renderConfig: StaticCanvasRenderConfig,
   ): void {
     const state = element.contentState as unknown as VideoContentState;
-    const entry = videoMap.get(element.id);
 
-    if (entry && entry.video.readyState >= 2) {
-      // Video has enough data to render a frame
-      const video = entry.video;
-      const videoAspect = video.videoWidth / video.videoHeight;
-      const frameAspect = element.width / (element.height - CONTROL_BAR_HEIGHT);
-
-      let drawWidth = element.width;
-      let drawHeight = element.height - CONTROL_BAR_HEIGHT;
-      let drawX = 0;
-      let drawY = 0;
-
-      // Letterbox/pillarbox to maintain aspect ratio
-      if (videoAspect > frameAspect) {
-        drawHeight = drawWidth / videoAspect;
-        drawY = (element.height - CONTROL_BAR_HEIGHT - drawHeight) / 2;
-      } else {
-        drawWidth = drawHeight * videoAspect;
-        drawX = (element.width - drawWidth) / 2;
+    if (state.isYouTube && state.youtubeVideoId) {
+      // Self-mount: if thumbnail/iframe not loaded yet, trigger mount
+      if (!thumbnailMap.has(element.id) && !youtubeIframeMap.has(element.id)) {
+        console.log("[VideoPlugin] render: YouTube not mounted, triggering mount for", element.id);
+        mountYouTubeVideo(element, state).then(() => requestRender?.(element.id));
       }
-
-      // Black background
-      context.fillStyle = "#000000";
-      context.fillRect(0, 0, element.width, element.height - CONTROL_BAR_HEIGHT);
-
-      // Video frame
-      context.drawImage(video, drawX, drawY, drawWidth, drawHeight);
+      renderYouTubeVideo(element, context, state, appState);
     } else {
-      // No video data yet — show placeholder
-      context.fillStyle = "#000000";
-      context.fillRect(0, 0, element.width, element.height - CONTROL_BAR_HEIGHT);
-
-      const fontSize = Math.min(14, element.width / 15);
-      context.fillStyle = "#666666";
-      context.font = `${fontSize}px sans-serif`;
-      context.textAlign = "center";
-      context.textBaseline = "middle";
-      context.fillText(
-        state.url ? "Loading video..." : "No video source",
-        element.width / 2,
-        (element.height - CONTROL_BAR_HEIGHT) / 2,
-      );
+      // Self-mount: if video element not in videoMap, trigger mount
+      if (!videoMap.has(element.id) && state.url) {
+        console.log("[VideoPlugin] render: direct video not mounted, triggering mount for", element.id);
+        mountDirectVideo(element, state).then(() => requestRender?.(element.id));
+      }
+      const entry = videoMap.get(element.id);
+      console.log("[VideoPlugin] render — elementId:", element.id,
+        "hasEntry:", !!entry,
+        "readyState:", entry?.video.readyState,
+        "src:", entry?.video.src?.substring(0, 80),
+        "networkState:", entry?.video.networkState,
+        "error:", entry?.video.error?.message);
+      renderDirectVideo(element, context, state);
     }
-
-    // Draw control bar
-    drawControlBar(element, context, entry?.video ?? null, state);
   },
 
-  onZoomChange(
-    _element: ExcalidrawContentFrameElement,
-    _zoom: number,
-  ): void {
+  onZoomChange(_element: ExcalidrawContentFrameElement, _zoom: number): void {
     // Video rendering doesn't need zoom-based quality adjustment
   },
 
   async onMount(element: ExcalidrawContentFrameElement): Promise<void> {
     const state = element.contentState as unknown as VideoContentState;
-    if (!state.url || videoMap.has(element.id)) {
+    console.log("[VideoPlugin] onMount called — elementId:", element.id,
+      "url:", state.url, "isYouTube:", state.isYouTube);
+    if (!state.url) {
+      console.warn("[VideoPlugin] onMount: no URL, skipping");
       return;
     }
 
-    const video = document.createElement("video");
-    video.src = state.url;
-    video.crossOrigin = "anonymous";
-    video.preload = "metadata";
-    video.muted = state.muted ?? true;
-    video.volume = state.volume ?? 1;
-    video.playsInline = true;
-
-    if (state.currentTime) {
-      video.currentTime = state.currentTime;
+    if (state.isYouTube && state.youtubeVideoId) {
+      await mountYouTubeVideo(element, state);
+    } else {
+      await mountDirectVideo(element, state);
     }
-
-    videoMap.set(element.id, { video, animFrameId: null });
-
-    // Load metadata
-    await new Promise<void>((resolve) => {
-      video.addEventListener("loadedmetadata", () => resolve(), { once: true });
-      video.addEventListener("error", () => resolve(), { once: true });
-      video.load();
-    });
   },
 
   onUnmount(element: ExcalidrawContentFrameElement): void {
-    const entry = videoMap.get(element.id);
-    if (entry) {
-      if (entry.animFrameId !== null) {
-        cancelAnimationFrame(entry.animFrameId);
+    const state = element.contentState as unknown as VideoContentState;
+
+    if (state.isYouTube) {
+      // Unmount YouTube iframe
+      const iframe = youtubeIframeMap.get(element.id);
+      if (iframe) {
+        iframe.remove();
+        youtubeIframeMap.delete(element.id);
       }
-      entry.video.pause();
-      entry.video.src = "";
-      entry.video.load();
-      videoMap.delete(element.id);
+      thumbnailMap.delete(element.id);
+    } else {
+      // Unmount direct video
+      const entry = videoMap.get(element.id);
+      if (entry) {
+        if (entry.animFrameId !== null) {
+          cancelAnimationFrame(entry.animFrameId);
+        }
+        entry.video.pause();
+        entry.video.src = "";
+        entry.video.load();
+        videoMap.delete(element.id);
+      }
     }
   },
 
   onActivate(element: ExcalidrawContentFrameElement): void {
-    // Content mode: show interactive controls
+    const state = element.contentState as unknown as VideoContentState;
+    if (state.isYouTube) {
+      // Content mode: enable iframe interaction
+      const iframe = youtubeIframeMap.get(element.id);
+      if (iframe) {
+        iframe.style.pointerEvents = "auto";
+        iframe.style.display = "block";
+      }
+    }
   },
 
   onDeactivate(element: ExcalidrawContentFrameElement): void {
-    // Canvas mode: pause video if playing
-    const entry = videoMap.get(element.id);
-    if (entry && !entry.video.paused) {
-      stopPlaybackLoop(element.id);
-      entry.video.pause();
+    const state = element.contentState as unknown as VideoContentState;
+    if (state.isYouTube) {
+      // Canvas mode: disable iframe interaction
+      const iframe = youtubeIframeMap.get(element.id);
+      if (iframe) {
+        iframe.style.pointerEvents = "none";
+      }
+    } else {
+      // Canvas mode: pause direct video if playing
+      const entry = videoMap.get(element.id);
+      if (entry && !entry.video.paused) {
+        stopPlaybackLoop(element.id);
+        entry.video.pause();
+      }
     }
   },
 
@@ -166,12 +204,28 @@ export const VideoContentPlugin: ContentPlugin = {
     element: ExcalidrawContentFrameElement,
     event: ContentFramePointerEvent,
   ): boolean {
+    const state = element.contentState as unknown as VideoContentState;
+
+    console.log("[VideoPlugin] onPointerDown — localX:", event.localX,
+      "localY:", event.localY, "elementSize:", element.width, "x", element.height,
+      "isYouTube:", state.isYouTube);
+
+    // YouTube videos are handled entirely by the iframe in Content mode
+    if (state.isYouTube) {
+      return true; // consume event so we don't exit content mode
+    }
+
+    // Direct video: handle play/pause/seek
     const entry = videoMap.get(element.id);
+    console.log("[VideoPlugin] onPointerDown — hasEntry:", !!entry,
+      "readyState:", entry?.video.readyState);
     if (!entry) {
-      return false;
+      return true; // consume event anyway to stay in content mode
     }
 
     const controlBarY = element.height - CONTROL_BAR_HEIGHT;
+    console.log("[VideoPlugin] onPointerDown — controlBarY:", controlBarY,
+      "localY >= controlBarY:", event.localY >= controlBarY);
 
     // Click in control bar area
     if (event.localY >= controlBarY) {
@@ -183,14 +237,18 @@ export const VideoContentPlugin: ContentPlugin = {
         event.localX <= progressBarX + progressBarWidth
       ) {
         // Seek: calculate time from click position
-        const fraction =
-          (event.localX - progressBarX) / progressBarWidth;
+        const fraction = (event.localX - progressBarX) / progressBarWidth;
+        console.log("[VideoPlugin] SEEK — fraction:", fraction,
+          "duration:", entry.video.duration,
+          "newTime:", fraction * entry.video.duration);
         entry.video.currentTime = fraction * entry.video.duration;
+        requestRender?.(element.id);
         return true;
       }
 
       // Play/pause button area (left side of control bar)
       if (event.localX < progressBarX) {
+        console.log("[VideoPlugin] PLAY/PAUSE button — paused:", entry.video.paused);
         if (entry.video.paused) {
           entry.video.play();
           startPlaybackLoop(element.id);
@@ -198,6 +256,7 @@ export const VideoContentPlugin: ContentPlugin = {
           entry.video.pause();
           stopPlaybackLoop(element.id);
         }
+        requestRender?.(element.id);
         return true;
       }
 
@@ -205,6 +264,7 @@ export const VideoContentPlugin: ContentPlugin = {
     }
 
     // Click on video area: toggle play/pause
+    console.log("[VideoPlugin] TOGGLE play/pause on video area — paused:", entry.video.paused);
     if (entry.video.paused) {
       entry.video.play();
       startPlaybackLoop(element.id);
@@ -212,6 +272,7 @@ export const VideoContentPlugin: ContentPlugin = {
       entry.video.pause();
       stopPlaybackLoop(element.id);
     }
+    requestRender?.(element.id);
     return true;
   },
 
@@ -234,6 +295,395 @@ export const VideoContentPlugin: ContentPlugin = {
   },
 };
 
+// --- YouTube rendering ---
+
+function renderYouTubeVideo(
+  element: ExcalidrawContentFrameElement,
+  context: CanvasRenderingContext2D,
+  state: VideoContentState,
+  appState: StaticCanvasAppState,
+): void {
+  const isDark = appState.theme === "dark";
+
+  // Draw title bar (YouTube videos show their title)
+  if (state.title) {
+    drawYouTubeTitleBar(element, context, state.title, isDark);
+  }
+
+  const contentY = state.title ? TITLE_BAR_HEIGHT : 0;
+  const contentHeight = element.height - contentY;
+
+  // Black background
+  context.fillStyle = "#000000";
+  context.fillRect(0, contentY, element.width, contentHeight);
+
+  // Try to draw YouTube thumbnail
+  const thumbnail = thumbnailMap.get(element.id);
+  if (thumbnail && thumbnail.complete && thumbnail.naturalWidth > 0) {
+    const imgAspect = thumbnail.naturalWidth / thumbnail.naturalHeight;
+    const frameAspect = element.width / contentHeight;
+
+    let drawWidth = element.width;
+    let drawHeight = contentHeight;
+    let drawX = 0;
+    let drawY = contentY;
+
+    if (imgAspect > frameAspect) {
+      drawHeight = drawWidth / imgAspect;
+      drawY = contentY + (contentHeight - drawHeight) / 2;
+    } else {
+      drawWidth = drawHeight * imgAspect;
+      drawX = (element.width - drawWidth) / 2;
+    }
+
+    context.drawImage(thumbnail, drawX, drawY, drawWidth, drawHeight);
+
+    // Semi-transparent overlay
+    context.fillStyle = "rgba(0, 0, 0, 0.3)";
+    context.fillRect(0, contentY, element.width, contentHeight);
+  }
+
+  // Draw play button overlay (YouTube style big play button)
+  const centerX = element.width / 2;
+  const centerY = contentY + contentHeight / 2;
+  const btnSize = Math.min(60, element.width / 6, contentHeight / 4);
+
+  // Red rounded rect background
+  const btnW = btnSize * 1.4;
+  const btnH = btnSize;
+  const btnRadius = btnSize * 0.15;
+  context.fillStyle = "#ff0000";
+  context.beginPath();
+  context.moveTo(centerX - btnW / 2 + btnRadius, centerY - btnH / 2);
+  context.lineTo(centerX + btnW / 2 - btnRadius, centerY - btnH / 2);
+  context.quadraticCurveTo(
+    centerX + btnW / 2,
+    centerY - btnH / 2,
+    centerX + btnW / 2,
+    centerY - btnH / 2 + btnRadius,
+  );
+  context.lineTo(centerX + btnW / 2, centerY + btnH / 2 - btnRadius);
+  context.quadraticCurveTo(
+    centerX + btnW / 2,
+    centerY + btnH / 2,
+    centerX + btnW / 2 - btnRadius,
+    centerY + btnH / 2,
+  );
+  context.lineTo(centerX - btnW / 2 + btnRadius, centerY + btnH / 2);
+  context.quadraticCurveTo(
+    centerX - btnW / 2,
+    centerY + btnH / 2,
+    centerX - btnW / 2,
+    centerY + btnH / 2 - btnRadius,
+  );
+  context.lineTo(centerX - btnW / 2, centerY - btnH / 2 + btnRadius);
+  context.quadraticCurveTo(
+    centerX - btnW / 2,
+    centerY - btnH / 2,
+    centerX - btnW / 2 + btnRadius,
+    centerY - btnH / 2,
+  );
+  context.closePath();
+  context.fill();
+
+  // White play triangle
+  const triSize = btnSize * 0.35;
+  context.fillStyle = "#ffffff";
+  context.beginPath();
+  context.moveTo(centerX - triSize * 0.4, centerY - triSize);
+  context.lineTo(centerX + triSize * 0.8, centerY);
+  context.lineTo(centerX - triSize * 0.4, centerY + triSize);
+  context.closePath();
+  context.fill();
+
+  // Hint text
+  const hintFontSize = Math.min(12, element.width / 30);
+  context.fillStyle = "rgba(255, 255, 255, 0.7)";
+  context.font = `${hintFontSize}px sans-serif`;
+  context.textAlign = "center";
+  context.textBaseline = "top";
+  context.fillText(
+    "双击进入播放模式",
+    centerX,
+    centerY + btnH / 2 + 10,
+  );
+}
+
+function drawYouTubeTitleBar(
+  element: ExcalidrawContentFrameElement,
+  context: CanvasRenderingContext2D,
+  title: string,
+  isDark: boolean,
+): void {
+  // Title bar background
+  context.fillStyle = isDark ? "#282828" : "#f9f9f9";
+  context.fillRect(0, 0, element.width, TITLE_BAR_HEIGHT);
+
+  // Bottom border
+  context.strokeStyle = isDark ? "#404040" : "#e0e0e0";
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(0, TITLE_BAR_HEIGHT - 0.5);
+  context.lineTo(element.width, TITLE_BAR_HEIGHT - 0.5);
+  context.stroke();
+
+  // YouTube icon (small red rectangle with play triangle)
+  const iconX = 10;
+  const iconY = TITLE_BAR_HEIGHT / 2 - 6;
+  context.fillStyle = "#ff0000";
+  context.beginPath();
+  context.moveTo(iconX + 2, iconY);
+  context.lineTo(iconX + 14, iconY);
+  context.quadraticCurveTo(iconX + 16, iconY, iconX + 16, iconY + 2);
+  context.lineTo(iconX + 16, iconY + 10);
+  context.quadraticCurveTo(iconX + 16, iconY + 12, iconX + 14, iconY + 12);
+  context.lineTo(iconX + 2, iconY + 12);
+  context.quadraticCurveTo(iconX, iconY + 12, iconX, iconY + 10);
+  context.lineTo(iconX, iconY + 2);
+  context.quadraticCurveTo(iconX, iconY, iconX + 2, iconY);
+  context.closePath();
+  context.fill();
+
+  // Play triangle in icon
+  context.fillStyle = "#ffffff";
+  context.beginPath();
+  context.moveTo(iconX + 6, iconY + 3);
+  context.lineTo(iconX + 12, iconY + 6);
+  context.lineTo(iconX + 6, iconY + 9);
+  context.closePath();
+  context.fill();
+
+  // Title text
+  const titleX = iconX + 22;
+  const titleMaxWidth = element.width - titleX - 10;
+  const fontSize = Math.min(12, TITLE_BAR_HEIGHT * 0.4);
+  context.fillStyle = isDark ? "#ffffff" : "#0f0f0f";
+  context.font = `500 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+  context.textAlign = "left";
+  context.textBaseline = "middle";
+
+  let displayTitle = title;
+  while (
+    context.measureText(displayTitle).width > titleMaxWidth &&
+    displayTitle.length > 3
+  ) {
+    displayTitle = `${displayTitle.slice(0, -4)}...`;
+  }
+  context.fillText(displayTitle, titleX, TITLE_BAR_HEIGHT / 2);
+}
+
+// --- Direct video rendering ---
+
+function renderDirectVideo(
+  element: ExcalidrawContentFrameElement,
+  context: CanvasRenderingContext2D,
+  state: VideoContentState,
+): void {
+  const entry = videoMap.get(element.id);
+
+  if (entry && entry.video.readyState >= 2) {
+    // Video has enough data to render a frame
+    const video = entry.video;
+    const videoAspect = video.videoWidth / video.videoHeight;
+    const frameAspect = element.width / (element.height - CONTROL_BAR_HEIGHT);
+
+    let drawWidth = element.width;
+    let drawHeight = element.height - CONTROL_BAR_HEIGHT;
+    let drawX = 0;
+    let drawY = 0;
+
+    // Letterbox/pillarbox to maintain aspect ratio
+    if (videoAspect > frameAspect) {
+      drawHeight = drawWidth / videoAspect;
+      drawY = (element.height - CONTROL_BAR_HEIGHT - drawHeight) / 2;
+    } else {
+      drawWidth = drawHeight * videoAspect;
+      drawX = (element.width - drawWidth) / 2;
+    }
+
+    // Black background
+    context.fillStyle = "#000000";
+    context.fillRect(
+      0,
+      0,
+      element.width,
+      element.height - CONTROL_BAR_HEIGHT,
+    );
+
+    // Video frame
+    context.drawImage(video, drawX, drawY, drawWidth, drawHeight);
+  } else {
+    // No video data yet — show placeholder
+    console.log("[VideoPlugin] renderDirectVideo: showing placeholder — hasEntry:", !!entry,
+      "readyState:", entry?.video.readyState,
+      "networkState:", entry?.video.networkState,
+      "error:", entry?.video.error?.code, entry?.video.error?.message);
+    context.fillStyle = "#000000";
+    context.fillRect(
+      0,
+      0,
+      element.width,
+      element.height - CONTROL_BAR_HEIGHT,
+    );
+
+    const fontSize = Math.min(14, element.width / 15);
+    context.fillStyle = "#666666";
+    context.font = `${fontSize}px sans-serif`;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(
+      state.url ? "Loading video..." : "No video source",
+      element.width / 2,
+      (element.height - CONTROL_BAR_HEIGHT) / 2,
+    );
+  }
+
+  // Draw control bar
+  drawControlBar(element, context, entry?.video ?? null, state);
+}
+
+// --- Mount helpers ---
+
+async function mountYouTubeVideo(
+  element: ExcalidrawContentFrameElement,
+  state: VideoContentState,
+): Promise<void> {
+  if (!state.youtubeVideoId) {
+    return;
+  }
+
+  // Load thumbnail for canvas preview
+  if (!thumbnailMap.has(element.id)) {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.src = getYouTubeThumbnailUrl(state.youtubeVideoId);
+    thumbnailMap.set(element.id, img);
+
+    await new Promise<void>((resolve) => {
+      img.onload = () => {
+        requestRender?.(element.id);
+        resolve();
+      };
+      img.onerror = () => resolve();
+    });
+  }
+
+  // Create iframe (hidden until Content mode is activated)
+  if (!youtubeIframeMap.has(element.id)) {
+    const iframe = document.createElement("iframe");
+    iframe.src = getYouTubeEmbedUrl(state.youtubeVideoId);
+    iframe.style.border = "none";
+    iframe.style.position = "absolute";
+    iframe.style.pointerEvents = "none";
+    iframe.style.display = "none";
+    iframe.allow =
+      "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+    iframe.allowFullscreen = true;
+    iframe.setAttribute(
+      "sandbox",
+      "allow-scripts allow-same-origin allow-popups allow-presentation",
+    );
+    document.body.appendChild(iframe);
+    youtubeIframeMap.set(element.id, iframe);
+  }
+}
+
+async function mountDirectVideo(
+  element: ExcalidrawContentFrameElement,
+  state: VideoContentState,
+): Promise<void> {
+  if (videoMap.has(element.id)) {
+    console.log("[VideoPlugin] mountDirectVideo: already mounted for", element.id);
+    return;
+  }
+
+  console.log("[VideoPlugin] mountDirectVideo: creating video element for", state.url);
+
+  const video = document.createElement("video");
+  video.crossOrigin = "anonymous";
+  video.preload = "auto"; // Load enough data to render first frame
+  video.muted = state.muted ?? true;
+  video.volume = state.volume ?? 1;
+  video.playsInline = true;
+
+  if (state.currentTime) {
+    video.currentTime = state.currentTime;
+  }
+
+  // --- Diagnostic event listeners ---
+  video.addEventListener("loadstart", () => {
+    console.log("[VideoPlugin] loadstart — readyState:", video.readyState, "src:", video.src);
+  });
+  video.addEventListener("loadedmetadata", () => {
+    console.log("[VideoPlugin] loadedmetadata — readyState:", video.readyState,
+      "duration:", video.duration, "size:", video.videoWidth, "x", video.videoHeight);
+  });
+  video.addEventListener("loadeddata", () => {
+    console.log("[VideoPlugin] loadeddata — readyState:", video.readyState);
+    // readyState >= 2: we can render a frame now, trigger re-render
+    requestRender?.(element.id);
+  });
+  video.addEventListener("canplay", () => {
+    console.log("[VideoPlugin] canplay — readyState:", video.readyState);
+    requestRender?.(element.id);
+  });
+  video.addEventListener("canplaythrough", () => {
+    console.log("[VideoPlugin] canplaythrough — readyState:", video.readyState);
+  });
+  video.addEventListener("error", () => {
+    const err = video.error;
+    console.error("[VideoPlugin] error — code:", err?.code, "message:", err?.message,
+      "networkState:", video.networkState, "src:", video.src);
+  });
+  video.addEventListener("stalled", () => {
+    console.log("[VideoPlugin] stalled — readyState:", video.readyState, "networkState:", video.networkState);
+  });
+  video.addEventListener("waiting", () => {
+    console.log("[VideoPlugin] waiting — readyState:", video.readyState);
+  });
+  video.addEventListener("suspend", () => {
+    console.log("[VideoPlugin] suspend — readyState:", video.readyState, "networkState:", video.networkState);
+  });
+  video.addEventListener("progress", () => {
+    const buffered = video.buffered.length > 0
+      ? `${video.buffered.start(0).toFixed(1)}-${video.buffered.end(0).toFixed(1)}`
+      : "none";
+    console.log("[VideoPlugin] progress — readyState:", video.readyState, "buffered:", buffered);
+  });
+
+  videoMap.set(element.id, { video, animFrameId: null });
+
+  // Set src AFTER attaching listeners so we don't miss events
+  video.src = state.url;
+
+  // Load video data (preload="auto" will fetch enough for first frame)
+  await new Promise<void>((resolve) => {
+    video.addEventListener("loadeddata", () => {
+      console.log("[VideoPlugin] mount resolved via loadeddata");
+      resolve();
+    }, { once: true });
+    video.addEventListener("error", () => {
+      console.error("[VideoPlugin] mount resolved via error");
+      resolve();
+    }, { once: true });
+    // Fallback: also resolve on loadedmetadata to avoid hanging forever
+    // if CORS blocks data but metadata is available
+    video.addEventListener("loadedmetadata", () => {
+      console.log("[VideoPlugin] mount fallback: loadedmetadata, will try without crossOrigin if readyState < 2");
+      // If after metadata, readyState is still < 2, retry without crossOrigin
+      setTimeout(() => {
+        if (video.readyState < 2) {
+          console.warn("[VideoPlugin] readyState still < 2 after metadata. Retrying without crossOrigin (possible CORS issue)");
+          video.crossOrigin = null as any;
+          video.src = state.url;
+          video.load();
+        }
+      }, 2000);
+    }, { once: true });
+    video.load();
+  });
+}
+
 // --- Playback loop ---
 
 function startPlaybackLoop(elementId: string): void {
@@ -252,7 +702,7 @@ function startPlaybackLoop(elementId: string): void {
     }
 
     // Request a scene re-render to update the video frame
-    requestRender?.();
+    requestRender?.(elementId);
 
     e.animFrameId = requestAnimationFrame(loop);
   };
@@ -313,7 +763,12 @@ function drawControlBar(
 
   // Track
   context.fillStyle = "rgba(255, 255, 255, 0.3)";
-  context.fillRect(progressBarX, progressBarY, progressBarWidth, progressBarHeight);
+  context.fillRect(
+    progressBarX,
+    progressBarY,
+    progressBarWidth,
+    progressBarHeight,
+  );
 
   // Progress
   if (duration > 0) {
@@ -346,11 +801,7 @@ function drawControlBar(
   context.font = `${fontSize}px monospace`;
   context.textAlign = "right";
   context.textBaseline = "middle";
-  context.fillText(
-    timeStr,
-    element.width - 8,
-    barY + CONTROL_BAR_HEIGHT / 2,
-  );
+  context.fillText(timeStr, element.width - 8, barY + CONTROL_BAR_HEIGHT / 2);
 }
 
 function formatTime(seconds: number): string {

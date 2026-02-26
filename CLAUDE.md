@@ -86,22 +86,26 @@ excaliread/
 ## Technical Architecture
 
 ### Frontend
+
 - **React 19.2** + **TypeScript 5.9** + **Vite**
 - **@excalidraw/excalidraw** - Core canvas library
 - **PDF.js 4.10.38** - PDF parsing and rendering
 - PDF pages rendered as 2x DPI PNG ImageElements with text metadata in `customData`
 
 ### Backend
+
 - **Python 3.11+** + **FastAPI**
 - **PostgreSQL** (Host: 127.0.0.1, DB: excaliread, User: liliangcai)
 - **SQLAlchemy** ORM
 - **OpenAI API / Anthropic Claude API** for AI features
 
 ### Key Data Types
+
 - `PDFPageImageElement`: ExcalidrawImageElement with `customData.excaliread` containing page index, text content items with normalized bounds (0-1)
 - `AnnotationCardElement`: ExcalidrawTextElement with linked source reference and AI metadata
 
 ### Database Tables
+
 - `users` - User accounts with JWT auth
 - `pdf_documents` - PDF metadata, file hash (SHA-256 dedup), text content (JSONB)
 - `excalidraw_scenes` - Scene elements/files/appState (JSONB), linked to PDF
@@ -137,12 +141,14 @@ docker-compose up -d postgres    # Start PostgreSQL
 ## Architecture Notes
 
 ### Package System
+
 - Uses Yarn workspaces for monorepo management
 - Internal packages use path aliases (see `vitest.config.mts`)
 - Build system uses esbuild for packages, Vite for the app
 - TypeScript throughout with strict configuration
 
 ### API Endpoints
+
 - `POST /api/pdf/upload` - Upload PDF (dedup by SHA-256)
 - `GET /api/pdf/` - List user PDFs
 - `GET /api/pdf/{id}` - Get PDF metadata
@@ -154,6 +160,7 @@ docker-compose up -d postgres    # Start PostgreSQL
 - `POST /api/ai/translate` - AI translation
 
 ### Mock Auth (MVP)
+
 - Default user ID: `00000000-0000-0000-0000-000000000001`
 - To be replaced with JWT auth in Week 3
 
@@ -164,6 +171,7 @@ docker-compose up -d postgres    # Start PostgreSQL
 ### Current Progress
 
 **Week 1: PDF Import & Rendering** - COMPLETE (90%)
+
 - [x] Project scaffolding (excalidraw fork, excalidraw-pdf package, Python backend)
 - [x] PostgreSQL database setup with models
 - [x] Docker Compose dev environment
@@ -179,6 +187,7 @@ docker-compose up -d postgres    # Start PostgreSQL
 - [ ] E2E test: import PDF and view on canvas
 
 ### Week 2: Text Selection & Annotation System - NOT STARTED
+
 - [ ] Implement PDFTextSelectionTool
   - Click position → text item mapping
   - Drag selection with yellow highlight rectangle
@@ -195,11 +204,12 @@ docker-compose up -d postgres    # Start PostgreSQL
 - [ ] Test: select text, create cards, save/load persistence
 
 ### Week 3: AI Features & Completion - NOT STARTED
+
 - [ ] AI backend service (ai_service.py)
   - Summarize (GPT-4o-mini)
   - Question answering (GPT-4o)
   - Translate (Claude 3.5 Sonnet)
-- [ ] AI API routes (/api/ai/*)
+- [ ] AI API routes (/api/ai/\*)
 - [ ] Frontend AI integration
   - AIService.ts client
   - AI action buttons on annotation cards
@@ -215,17 +225,20 @@ docker-compose up -d postgres    # Start PostgreSQL
   - Bug fixes
 
 ### Known Issues
+
 1. **TypeScript errors in excalidraw-pdf**: `ExcalidrawImageElement` and `ExcalidrawTextElement` not properly exported from Excalidraw types
 2. **Module resolution**: `@excalidraw/excalidraw-pdf` not found in PDFImporter.ts
 3. **FileId branding**: `string` not assignable to branded `FileId` type
 
 ### Post-MVP Roadmap
+
 - **Phase 2** (2 weeks): Share links, Fork mechanism
 - **Phase 3** (3 weeks): Community feed, subscriptions, rankings
 - **Phase 4** (2 weeks): Knowledge graph, spaced repetition memory system
 - **Long-term**: Multi-format support (web pages, notes), Frame plugin architecture
 
 ### Performance Targets
+
 - Import 50-page PDF: < 30s
 - First canvas render: < 2s
 - Text selection response: < 100ms
@@ -236,7 +249,7 @@ docker-compose up -d postgres    # Start PostgreSQL
 ## Key Reference Files
 
 | File | Purpose |
-|------|---------|
+| --- | --- |
 | `mvp_plan.md` | Full MVP specification with code examples |
 | `packages/excalidraw-pdf/src/utils/pdfLoader.ts` | PDF.js integration |
 | `packages/excalidraw-pdf/src/utils/coordinateMapper.ts` | Coordinate math |

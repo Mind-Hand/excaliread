@@ -141,6 +141,7 @@ import {
   isBindingElement,
   isBindingElementType,
   isBoundToContainer,
+  isContentFrameElement,
   isFrameLikeElement,
   isImageElement,
   isEmbeddableElement,
@@ -339,6 +340,7 @@ import { actions } from "../actions/register";
 import { getShortcutFromShortcutName } from "../actions/shortcuts";
 import { trackEvent } from "../analytics";
 import { AnimationFrameHandler } from "../animation-frame-handler";
+import { ContentFrameEventRouter } from "../contentFrameEventRouter";
 import {
   getDefaultAppState,
   isEraserActive,
@@ -4589,6 +4591,19 @@ class App extends React.Component<AppProps, AppState> {
       }
 
       if (!isInputLike(event.target)) {
+        // ContentFrame: ESC to exit Content mode
+        if (
+          event.key === KEYS.ESCAPE &&
+          this.state.activeContentFrameId
+        ) {
+          ContentFrameEventRouter.deactivate(
+            this.scene.getNonDeletedElements(),
+            this.state.activeContentFrameId,
+          );
+          this.setState({ activeContentFrameId: null });
+          return;
+        }
+
         if (
           (event.key === KEYS.ESCAPE || event.key === KEYS.ENTER) &&
           this.state.croppingElementId
@@ -6060,6 +6075,24 @@ class App extends React.Component<AppProps, AppState> {
       this.state,
     );
 
+    // ContentFrame: double-click to enter Content mode (video play, PDF text, etc.)
+    // Must check BEFORE selected element checks which may exit early
+    {
+      console.log("[App] handleCanvasDoubleClick: sceneXY:", sceneX, sceneY,
+        "selectedElements:", selectedElements.length);
+      const activatedId = ContentFrameEventRouter.handleDoubleClick(
+        this.scene.getNonDeletedElements(),
+        sceneX,
+        sceneY,
+        this.state,
+      );
+      console.log("[App] handleCanvasDoubleClick: activatedId:", activatedId);
+      if (activatedId) {
+        this.setState({ activeContentFrameId: activatedId });
+        return;
+      }
+    }
+
     if (selectedElements.length === 1 && isLinearElement(selectedElements[0])) {
       const selectedLinearElement: ExcalidrawLinearElement =
         selectedElements[0];
@@ -7137,6 +7170,34 @@ class App extends React.Component<AppProps, AppState> {
       x: scenePointerX,
       y: scenePointerY,
     };
+
+    // --- ContentFrame Content mode: route pointer events to plugin ---
+    if (this.state.activeContentFrameId) {
+      console.log("[App] pointerDown in Content mode, activeContentFrameId:",
+        this.state.activeContentFrameId,
+        "sceneXY:", scenePointerX, scenePointerY);
+      const consumed = ContentFrameEventRouter.routePointerDown(
+        this.scene.getNonDeletedElements(),
+        this.state,
+        scenePointerX,
+        scenePointerY,
+        event.nativeEvent,
+      );
+      console.log("[App] routePointerDown consumed:", consumed);
+      if (consumed) {
+        // Plugin consumed the event (play/pause, seek, etc.) — skip default handling
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      // Click was outside the active frame or plugin didn't consume it — deactivate
+      console.log("[App] deactivating Content mode (click outside or not consumed)");
+      ContentFrameEventRouter.deactivate(
+        this.scene.getNonDeletedElements(),
+        this.state.activeContentFrameId,
+      );
+      this.setState({ activeContentFrameId: null });
+    }
 
     const target = event.target as HTMLElement;
     // capture subsequent pointer events to the canvas

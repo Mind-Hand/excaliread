@@ -5,7 +5,10 @@
  * for the actual webpage content.
  */
 import type { ExcalidrawContentFrameElement } from "@excaliread/element/types";
-import type { ContentPlugin, ContentFramePointerEvent } from "@excaliread/excalidraw/pluginRegistry";
+import type {
+  ContentPlugin,
+  ContentFramePointerEvent,
+} from "@excaliread/excalidraw/pluginRegistry";
 import type { StaticCanvasAppState } from "@excaliread/excalidraw/types";
 import type { StaticCanvasRenderConfig } from "@excaliread/excalidraw/scene/types";
 
@@ -81,7 +84,9 @@ export const WebpageContentPlugin: ContentPlugin = {
     }
 
     // Border
-    context.strokeStyle = isDark ? TITLE_BAR_BORDER_DARK : TITLE_BAR_BORDER_LIGHT;
+    context.strokeStyle = isDark
+      ? TITLE_BAR_BORDER_DARK
+      : TITLE_BAR_BORDER_LIGHT;
     context.lineWidth = 1;
     context.strokeRect(0.5, 0.5, element.width - 1, element.height - 1);
   },
@@ -189,7 +194,7 @@ function drawTitleBar(
     context.measureText(displayTitle).width > titleMaxWidth &&
     displayTitle.length > 3
   ) {
-    displayTitle = displayTitle.slice(0, -4) + "...";
+    displayTitle = `${displayTitle.slice(0, -4)}...`;
   }
   context.fillText(displayTitle, element.width / 2, dotY);
 }

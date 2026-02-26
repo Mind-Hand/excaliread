@@ -6,7 +6,7 @@ FastAPI application for PDF processing and AI services
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.db.connection import engine, Base
-from app.routes import auth, pdf, scenes, ai
+from app.routes import auth, pdf, scenes, ai, videos
 import os
 from dotenv import load_dotenv
 
@@ -39,6 +39,7 @@ app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
 app.include_router(pdf.router, prefix="/api/pdf", tags=["PDF"])
 app.include_router(scenes.router, prefix="/api/scenes", tags=["Scenes"])
 app.include_router(ai.router, prefix="/api/ai", tags=["AI"])
+app.include_router(videos.router, prefix="/api/videos", tags=["Videos"])
 
 
 @app.get("/")
