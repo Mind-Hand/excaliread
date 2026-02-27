@@ -82,7 +82,7 @@ export class VideoImporter {
         currentTime: 0,
         isPlaying: false,
         volume: 1,
-        muted: true,
+        muted: isYT, // YouTube iframes manage their own audio; direct videos should have audio enabled
         isYouTube: isYT,
         youtubeVideoId,
         title,

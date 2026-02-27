@@ -12,8 +12,9 @@ import type {
   ContentPlugin,
   ContentFramePointerEvent,
 } from "@excaliread/excalidraw/pluginRegistry";
-import type { StaticCanvasAppState } from "@excaliread/excalidraw/types";
+import type { AppState, StaticCanvasAppState } from "@excaliread/excalidraw/types";
 import type { StaticCanvasRenderConfig } from "@excaliread/excalidraw/scene/types";
+import { sceneCoordsToViewportCoords } from "@excaliread/common";
 
 /** Video-specific contentState schema */
 export interface VideoContentState {
@@ -78,6 +79,37 @@ const youtubeIframeMap = new Map<string, HTMLIFrameElement>();
 /** Map of element ID to thumbnail Image (for YouTube canvas preview) */
 const thumbnailMap = new Map<string, HTMLImageElement>();
 
+/** Track which element is currently active (in Content mode) */
+let activeYouTubeElementId: string | null = null;
+
+/**
+ * Position and size a YouTube iframe to overlay the canvas element.
+ * Uses sceneCoordsToViewportCoords to convert from scene space to screen space.
+ */
+function syncYouTubeIframePosition(
+  element: ExcalidrawContentFrameElement,
+  appState: Pick<AppState, "zoom" | "offsetLeft" | "offsetTop" | "scrollX" | "scrollY">,
+  state: VideoContentState,
+): void {
+  const iframe = youtubeIframeMap.get(element.id);
+  if (!iframe) {
+    return;
+  }
+
+  const { x, y } = sceneCoordsToViewportCoords(
+    { sceneX: element.x, sceneY: element.y },
+    appState,
+  );
+
+  const scale = appState.zoom.value;
+  const titleOffset = state.title ? TITLE_BAR_HEIGHT * scale : 0;
+
+  iframe.style.left = `${x}px`;
+  iframe.style.top = `${y + titleOffset}px`;
+  iframe.style.width = `${element.width * scale}px`;
+  iframe.style.height = `${(element.height * scale) - titleOffset}px`;
+}
+
 /**
  * Request a canvas re-render for a specific element.
  * The callback receives the element ID so the caller can invalidate
@@ -105,6 +137,10 @@ export const VideoContentPlugin: ContentPlugin = {
       if (!thumbnailMap.has(element.id) && !youtubeIframeMap.has(element.id)) {
         console.log("[VideoPlugin] render: YouTube not mounted, triggering mount for", element.id);
         mountYouTubeVideo(element, state).then(() => requestRender?.(element.id));
+      }
+      // Sync iframe position on every render (handles scroll/zoom changes)
+      if (activeYouTubeElementId === element.id) {
+        syncYouTubeIframePosition(element, appState, state);
       }
       renderYouTubeVideo(element, context, state, appState);
     } else {
@@ -155,6 +191,9 @@ export const VideoContentPlugin: ContentPlugin = {
         youtubeIframeMap.delete(element.id);
       }
       thumbnailMap.delete(element.id);
+      if (activeYouTubeElementId === element.id) {
+        activeYouTubeElementId = null;
+      }
     } else {
       // Unmount direct video
       const entry = videoMap.get(element.id);
@@ -170,14 +209,17 @@ export const VideoContentPlugin: ContentPlugin = {
     }
   },
 
-  onActivate(element: ExcalidrawContentFrameElement): void {
+  onActivate(element: ExcalidrawContentFrameElement, appState?: AppState): void {
     const state = element.contentState as unknown as VideoContentState;
     if (state.isYouTube) {
-      // Content mode: enable iframe interaction
+      // Content mode: position and show iframe overlay
       const iframe = youtubeIframeMap.get(element.id);
-      if (iframe) {
-        iframe.style.pointerEvents = "auto";
+      if (iframe && appState) {
+        syncYouTubeIframePosition(element, appState, state);
         iframe.style.display = "block";
+        iframe.style.pointerEvents = "auto";
+        iframe.style.zIndex = "1000";
+        activeYouTubeElementId = element.id;
       }
     }
   },
@@ -185,11 +227,13 @@ export const VideoContentPlugin: ContentPlugin = {
   onDeactivate(element: ExcalidrawContentFrameElement): void {
     const state = element.contentState as unknown as VideoContentState;
     if (state.isYouTube) {
-      // Canvas mode: disable iframe interaction
+      // Canvas mode: hide iframe
       const iframe = youtubeIframeMap.get(element.id);
       if (iframe) {
         iframe.style.pointerEvents = "none";
+        iframe.style.display = "none";
       }
+      activeYouTubeElementId = null;
     } else {
       // Canvas mode: pause direct video if playing
       const entry = videoMap.get(element.id);
@@ -250,6 +294,8 @@ export const VideoContentPlugin: ContentPlugin = {
       if (event.localX < progressBarX) {
         console.log("[VideoPlugin] PLAY/PAUSE button — paused:", entry.video.paused);
         if (entry.video.paused) {
+          // Unmute on user-initiated play (satisfies browser autoplay policy)
+          entry.video.muted = false;
           entry.video.play();
           startPlaybackLoop(element.id);
         } else {
@@ -266,6 +312,8 @@ export const VideoContentPlugin: ContentPlugin = {
     // Click on video area: toggle play/pause
     console.log("[VideoPlugin] TOGGLE play/pause on video area — paused:", entry.video.paused);
     if (entry.video.paused) {
+      // Unmute on user-initiated play (satisfies browser autoplay policy)
+      entry.video.muted = false;
       entry.video.play();
       startPlaybackLoop(element.id);
     } else {
@@ -602,7 +650,7 @@ async function mountDirectVideo(
   const video = document.createElement("video");
   video.crossOrigin = "anonymous";
   video.preload = "auto"; // Load enough data to render first frame
-  video.muted = state.muted ?? true;
+  video.muted = state.muted ?? false;
   video.volume = state.volume ?? 1;
   video.playsInline = true;
 
