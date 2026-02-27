@@ -9,8 +9,9 @@ import type {
   ContentPlugin,
   ContentFramePointerEvent,
 } from "@excaliread/excalidraw/pluginRegistry";
-import type { StaticCanvasAppState } from "@excaliread/excalidraw/types";
+import type { AppState, StaticCanvasAppState } from "@excaliread/excalidraw/types";
 import type { StaticCanvasRenderConfig } from "@excaliread/excalidraw/scene/types";
+import { sceneCoordsToViewportCoords } from "@excaliread/common";
 
 /** Webpage-specific contentState schema */
 export interface WebpageContentState {
@@ -31,6 +32,35 @@ const TITLE_BAR_BORDER_DARK = "#444";
 /** Map of element ID to managed iframe element */
 const iframeMap = new Map<string, HTMLIFrameElement>();
 
+/** Track which element is currently active (in Content mode) */
+let activeWebpageElementId: string | null = null;
+
+/**
+ * Position and size a webpage iframe to overlay the canvas element.
+ */
+function syncWebpageIframePosition(
+  element: ExcalidrawContentFrameElement,
+  appState: Pick<AppState, "zoom" | "offsetLeft" | "offsetTop" | "scrollX" | "scrollY">,
+): void {
+  const iframe = iframeMap.get(element.id);
+  if (!iframe) {
+    return;
+  }
+
+  const { x, y } = sceneCoordsToViewportCoords(
+    { sceneX: element.x, sceneY: element.y },
+    appState,
+  );
+
+  const scale = appState.zoom.value;
+  const titleOffset = TITLE_BAR_HEIGHT * scale;
+
+  iframe.style.left = `${x}px`;
+  iframe.style.top = `${y + titleOffset}px`;
+  iframe.style.width = `${element.width * scale}px`;
+  iframe.style.height = `${(element.height * scale) - titleOffset}px`;
+}
+
 export const WebpageContentPlugin: ContentPlugin = {
   type: "webpage",
 
@@ -42,6 +72,11 @@ export const WebpageContentPlugin: ContentPlugin = {
   ): void {
     const state = element.contentState as unknown as WebpageContentState;
     const isDark = appState.theme === "dark";
+
+    // Sync iframe position on every render (handles scroll/zoom changes)
+    if (activeWebpageElementId === element.id) {
+      syncWebpageIframePosition(element, appState);
+    }
 
     // Draw title bar chrome
     drawTitleBar(element, context, state, isDark);
@@ -97,9 +132,7 @@ export const WebpageContentPlugin: ContentPlugin = {
       return;
     }
 
-    // Create iframe overlay (in a full implementation, this would be
-    // positioned over the canvas via CSS transform matching the element's
-    // position/zoom). For now, we create it and store the reference.
+    // Create iframe overlay for the webpage content.
     if (!iframeMap.has(element.id)) {
       const iframe = document.createElement("iframe");
       iframe.src = state.url;
@@ -119,22 +152,31 @@ export const WebpageContentPlugin: ContentPlugin = {
       iframe.remove();
       iframeMap.delete(element.id);
     }
+    if (activeWebpageElementId === element.id) {
+      activeWebpageElementId = null;
+    }
   },
 
-  onActivate(element: ExcalidrawContentFrameElement): void {
-    // Content mode: enable iframe interaction
+  onActivate(element: ExcalidrawContentFrameElement, appState?: AppState): void {
+    // Content mode: position and show iframe overlay
     const iframe = iframeMap.get(element.id);
-    if (iframe) {
+    if (iframe && appState) {
+      syncWebpageIframePosition(element, appState);
+      iframe.style.display = "block";
       iframe.style.pointerEvents = "auto";
+      iframe.style.zIndex = "1000";
+      activeWebpageElementId = element.id;
     }
   },
 
   onDeactivate(element: ExcalidrawContentFrameElement): void {
-    // Canvas mode: disable iframe interaction
+    // Canvas mode: hide iframe
     const iframe = iframeMap.get(element.id);
     if (iframe) {
       iframe.style.pointerEvents = "none";
+      iframe.style.display = "none";
     }
+    activeWebpageElementId = null;
   },
 
   // Webpage plugin doesn't handle pointer events directly —

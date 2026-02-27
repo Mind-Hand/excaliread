@@ -49,7 +49,7 @@ export class ContentFrameEventRouter {
           const plugin = pluginRegistry.get(element.contentType);
           if (plugin) {
             console.log("[EventRouter] activating Content mode for", element.id);
-            plugin.onActivate?.(element);
+            plugin.onActivate?.(element, appState);
             return element.id;
           }
         }

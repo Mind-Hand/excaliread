@@ -63,9 +63,9 @@ export interface ContentPlugin {
   /** Lifecycle: called when element leaves viewport */
   onUnmount?(element: ExcalidrawContentFrameElement): void;
   /** Lifecycle: called when element enters Content mode (double-click) */
-  onActivate?(element: ExcalidrawContentFrameElement): void;
+  onActivate?(element: ExcalidrawContentFrameElement, appState?: AppState): void;
   /** Lifecycle: called when element exits Content mode (ESC) */
-  onDeactivate?(element: ExcalidrawContentFrameElement): void;
+  onDeactivate?(element: ExcalidrawContentFrameElement, appState?: AppState): void;
 
   /** Validate plugin-specific contentState */
   validateContentState?(state: Record<string, unknown>): boolean;
