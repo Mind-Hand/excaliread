@@ -44,5 +44,5 @@ export {
 } from "./utils/coordinateMapper";
 
 // ContentFrame plugin (Frame Plugin Architecture)
-export { PDFContentPlugin, pdfDocumentCache } from "./plugins/PDFContentPlugin";
+export { PDFContentPlugin, pdfDocumentCache, setPdfRenderCallback } from "./plugins/PDFContentPlugin";
 export type { PDFContentState } from "./plugins/PDFContentPlugin";

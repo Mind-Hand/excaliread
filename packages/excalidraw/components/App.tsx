@@ -3431,6 +3431,19 @@ class App extends React.Component<AppProps, AppState> {
     if (!isExcalidrawActive || isWritableElement(event.target)) {
       return;
     }
+    // ContentFrame Content mode: route copy to plugin
+    if (this.state.activeContentFrameId) {
+      const text = ContentFrameEventRouter.routeCopy(
+        this.scene.getNonDeletedElements(),
+        this.state,
+      );
+      if (text && event.clipboardData) {
+        event.clipboardData.setData("text/plain", text);
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+    }
     this.actionManager.executeAction(actionCopy, "keyboard", event);
     event.preventDefault();
     event.stopPropagation();
@@ -4601,6 +4614,7 @@ class App extends React.Component<AppProps, AppState> {
             this.state.activeContentFrameId,
           );
           this.setState({ activeContentFrameId: null });
+          resetCursor(this.interactiveCanvas);
           return;
         }
 
@@ -6089,6 +6103,17 @@ class App extends React.Component<AppProps, AppState> {
       console.log("[App] handleCanvasDoubleClick: activatedId:", activatedId);
       if (activatedId) {
         this.setState({ activeContentFrameId: activatedId });
+        // Set text cursor for PDF content mode
+        const activatedElement = this.scene.getNonDeletedElements().find(
+          (el) => el.id === activatedId,
+        );
+        if (
+          activatedElement &&
+          isContentFrameElement(activatedElement) &&
+          activatedElement.contentType === "pdf"
+        ) {
+          setCursor(this.interactiveCanvas, CURSOR_TYPE.TEXT);
+        }
         return;
       }
     }
@@ -7185,7 +7210,40 @@ class App extends React.Component<AppProps, AppState> {
       );
       console.log("[App] routePointerDown consumed:", consumed);
       if (consumed) {
-        // Plugin consumed the event (play/pause, seek, etc.) — skip default handling
+        // Plugin consumed the event (text selection start, etc.) — skip default handling
+        // Register window-level pointermove/pointerup to track drag outside the canvas
+        const onPointerMove = (e: PointerEvent) => {
+          const { x: moveSceneX, y: moveSceneY } =
+            viewportCoordsToSceneCoords(
+              { clientX: e.clientX, clientY: e.clientY },
+              this.state,
+            );
+          ContentFrameEventRouter.routePointerMove(
+            this.scene.getNonDeletedElements(),
+            this.state,
+            moveSceneX,
+            moveSceneY,
+            e,
+          );
+        };
+        const onPointerUp = (e: PointerEvent) => {
+          const { x: upSceneX, y: upSceneY } =
+            viewportCoordsToSceneCoords(
+              { clientX: e.clientX, clientY: e.clientY },
+              this.state,
+            );
+          ContentFrameEventRouter.routePointerUp(
+            this.scene.getNonDeletedElements(),
+            this.state,
+            upSceneX,
+            upSceneY,
+            e,
+          );
+          window.removeEventListener("pointermove", onPointerMove);
+          window.removeEventListener("pointerup", onPointerUp);
+        };
+        window.addEventListener("pointermove", onPointerMove);
+        window.addEventListener("pointerup", onPointerUp);
         event.preventDefault();
         event.stopPropagation();
         return;
@@ -7197,6 +7255,7 @@ class App extends React.Component<AppProps, AppState> {
         this.state.activeContentFrameId,
       );
       this.setState({ activeContentFrameId: null });
+      resetCursor(this.interactiveCanvas);
     }
 
     const target = event.target as HTMLElement;
@@ -12247,6 +12306,23 @@ class App extends React.Component<AppProps, AppState> {
 
       if (isPanning) {
         return;
+      }
+
+      // Route wheel to active content frame plugin (e.g., PDF scroll)
+      // Skip if Ctrl/Meta is held — those should still zoom the canvas
+      if (
+        this.state.activeContentFrameId &&
+        !event.metaKey &&
+        !event.ctrlKey
+      ) {
+        const consumed = ContentFrameEventRouter.routeWheel(
+          this.scene.getNonDeletedElements(),
+          this.state,
+          event.deltaY,
+        );
+        if (consumed) {
+          return;
+        }
       }
 
       const { deltaX, deltaY } = event;

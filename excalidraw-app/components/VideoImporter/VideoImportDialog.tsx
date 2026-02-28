@@ -76,7 +76,7 @@ export const VideoImportDialog: React.FC<VideoImportDialogProps> = ({
             <input
               className="video-import-dialog__input"
               type="url"
-              placeholder="https://www.youtube.com/watch?v=... 或 https://example.com/video.mp4"
+              placeholder="https://www.youtube.com/watch?v=... 或 https://www.bilibili.com/video/BV... 或直链地址"
               value={url}
               onChange={(e) => {
                 setUrl(e.target.value);
@@ -86,7 +86,7 @@ export const VideoImportDialog: React.FC<VideoImportDialogProps> = ({
               autoFocus
             />
             <p className="video-import-dialog__hint">
-              支持 YouTube 链接及 MP4、WebM、OGG 等格式的直链地址
+              支持 YouTube、Bilibili 链接及 MP4、WebM、OGG 等格式的直链地址
             </p>
           </div>
 

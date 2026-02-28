@@ -67,6 +67,12 @@ export interface ContentPlugin {
   /** Lifecycle: called when element exits Content mode (ESC) */
   onDeactivate?(element: ExcalidrawContentFrameElement, appState?: AppState): void;
 
+  /** Handle copy event in Content mode. Return the text to copy, or null. */
+  onCopy?(element: ExcalidrawContentFrameElement): string | null;
+
+  /** Handle wheel event in Content mode. Return true if consumed. */
+  onWheel?(element: ExcalidrawContentFrameElement, deltaY: number): boolean;
+
   /** Validate plugin-specific contentState */
   validateContentState?(state: Record<string, unknown>): boolean;
 }

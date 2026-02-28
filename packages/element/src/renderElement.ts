@@ -480,6 +480,9 @@ const drawElementOnCanvas = (
       break;
     }
     case "image": {
+      console.log("[renderElement] image — id:", element.id,
+        "fileId:", (element as any).fileId,
+        "customData:", !!(element as any).customData?.excaliread ? "HAS_PDF_METADATA" : "none");
       context.save();
       const cacheEntry =
         element.fileId !== null

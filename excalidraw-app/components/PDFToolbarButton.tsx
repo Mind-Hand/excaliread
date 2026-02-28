@@ -2,15 +2,16 @@
  * PDF Toolbar Button
  * Injects a PDF import button into the main Excalidraw shapes toolbar
  * using the ToolbarExtraButtonsTunnel.
+ * Clicking the button directly opens the file browser — no intermediate dialog.
  */
 
-import React, { useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 
 import { useTunnels } from "@excaliread/excalidraw";
 
 import type { ExcalidrawImperativeAPI } from "@excaliread/excalidraw/types";
 
-import { PDFImportDialog } from "./PDFImporter";
+import { PDFImporter } from "./PDFImporter/PDFImporter";
 
 interface PDFToolbarButtonProps {
   excalidrawAPI: ExcalidrawImperativeAPI;
@@ -19,8 +20,47 @@ interface PDFToolbarButtonProps {
 export const PDFToolbarButton: React.FC<PDFToolbarButtonProps> = ({
   excalidrawAPI,
 }) => {
-  const [showDialog, setShowDialog] = useState(false);
   const { ToolbarExtraButtonsTunnel } = useTunnels();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+
+  const handleFileSelected = useCallback(
+    async (file: File) => {
+      if (file.type !== "application/pdf") {
+        return;
+      }
+
+      setImporting(true);
+
+      try {
+        const importer = new PDFImporter(excalidrawAPI);
+        await importer.importPDF(file);
+      } catch (err) {
+        console.error("Import error:", err);
+      } finally {
+        setImporting(false);
+      }
+    },
+    [excalidrawAPI],
+  );
+
+  const handleInputChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) {
+        handleFileSelected(file);
+      }
+      // Reset input so the same file can be re-selected
+      e.target.value = "";
+    },
+    [handleFileSelected],
+  );
+
+  const handleClick = useCallback(() => {
+    if (!importing) {
+      fileInputRef.current?.click();
+    }
+  }, [importing]);
 
   return (
     <>
@@ -29,8 +69,8 @@ export const PDFToolbarButton: React.FC<PDFToolbarButtonProps> = ({
           className="ToolIcon ToolIcon_type_button ToolIcon_size_medium ToolIcon_type_button--show pdf-import-toolbar-btn"
           title="导入 PDF"
           aria-label="导入 PDF"
-          onClick={() => setShowDialog(true)}
-          style={{ cursor: "pointer" }}
+          onClick={handleClick}
+          style={{ cursor: importing ? "wait" : "pointer" }}
         >
           <div className="ToolIcon__icon" aria-hidden="true">
             <svg
@@ -57,12 +97,13 @@ export const PDFToolbarButton: React.FC<PDFToolbarButtonProps> = ({
         </label>
       </ToolbarExtraButtonsTunnel.In>
 
-      {showDialog && (
-        <PDFImportDialog
-          excalidrawAPI={excalidrawAPI}
-          onClose={() => setShowDialog(false)}
-        />
-      )}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".pdf,application/pdf"
+        onChange={handleInputChange}
+        style={{ display: "none" }}
+      />
     </>
   );
 };

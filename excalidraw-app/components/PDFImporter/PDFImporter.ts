@@ -2,8 +2,8 @@
  * PDF Import Service
  * Handles PDF upload, processing, and conversion to Excalidraw ContentFrame elements.
  *
- * Uses the Frame Plugin Architecture: each PDF page becomes a "contentframe" element
- * rendered dynamically by PDFContentPlugin via PDF.js (no static PNG images).
+ * Uses the Frame Plugin Architecture: a single "contentframe" element represents
+ * the entire PDF. PDFContentPlugin renders pages with virtual scroll.
  */
 
 import {
@@ -38,11 +38,8 @@ export class PDFImporter {
 
   /**
    * Import a PDF file using the ContentFrame plugin architecture.
-   * 1. Upload to backend
-   * 2. Load PDF with PDF.js and cache it for the plugin
-   * 3. Extract text positions per page
-   * 4. Create ContentFrame elements (rendered dynamically by PDFContentPlugin)
-   * 5. Insert into canvas
+   * Creates ONE ContentFrame element for the entire PDF with multi-page
+   * virtual scroll managed by PDFContentPlugin.
    */
   async importPDF(file: File): Promise<void> {
     try {
@@ -52,59 +49,86 @@ export class PDFImporter {
       // 2. Load PDF using PDF.js
       const pdfDoc = await loadPDFDocument(file);
 
-      // 3. Store the loaded document in the plugin's cache so PDFContentPlugin
-      //    can access it during rendering (keyed by backend document ID).
+      // 3. Store the loaded document in the plugin's cache
       await pdfDocumentCache.get(uploadResponse.id, async () => pdfDoc);
 
-      // 4. Process each page → create ContentFrame elements
-      const elements: ExcalidrawContentFrameElement[] = [];
+      // 4. Gather all page info
+      const pageHeights: number[] = [];
+      const textContentByPage: Array<
+        Array<{
+          text: string;
+          bounds: { x: number; y: number; width: number; height: number };
+          fontSize: number;
+          fontFamily: string;
+        }>
+      > = [];
+      let pageWidth = 0;
       const scale = 2.0; // render scale for high-DPI
-      let yOffset = 100; // starting Y position
 
       for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
         const page = await pdfDoc.getPage(pageNum);
         const viewport = page.getViewport({ scale: 1.0 }); // natural size
+        pageHeights.push(viewport.height);
+        pageWidth = Math.max(pageWidth, viewport.width);
 
         // Extract text content (normalized 0-1 coordinates)
         const viewportForText = page.getViewport({ scale });
         const textItems = await extractTextContent(page, viewportForText);
-
-        // Create ContentFrame element via the proper factory
-        const contentState: PDFContentState = {
-          pdfDocumentId: uploadResponse.id,
-          pageIndex: pageNum - 1,
-          renderScale: scale,
-          textContent: textItems,
-        };
-
-        const element = newContentFrameElement({
-          x: 100,
-          y: yOffset,
-          width: viewport.width,
-          height: viewport.height,
-          name: `Page ${pageNum}`,
-          contentType: "pdf",
-          contentSource: uploadResponse.id,
-          contentState: contentState as unknown as Record<string, unknown>,
-        });
-
-        elements.push(element);
-
-        // Update Y offset for next page (add spacing)
-        yOffset += viewport.height + 100;
+        textContentByPage.push(textItems);
       }
 
-      // 5. Update Excalidraw scene
-      // syncInvalidIndices assigns valid fractional indices to the new
-      // elements (which are created with index: null) so that the Scene
-      // validation doesn't throw InvalidFractionalIndexError.
+      const pageGap = 20;
+
+      // Compute total height: sum of all page heights + gaps between pages
+      let totalHeight = 0;
+      for (let i = 0; i < pageHeights.length; i++) {
+        totalHeight += pageHeights[i];
+        if (i < pageHeights.length - 1) {
+          totalHeight += pageGap;
+        }
+      }
+
+      // 5. Create ONE ContentFrame element for the entire PDF
+      const contentState: PDFContentState = {
+        pdfDocumentId: uploadResponse.id,
+        totalPages: pdfDoc.numPages,
+        renderScale: scale,
+        pageHeights,
+        pageWidth,
+        scrollOffset: 0,
+        pageGap,
+        textContentByPage,
+      };
+
+      const element = newContentFrameElement({
+        x: 100,
+        y: 100,
+        width: pageWidth,
+        height: totalHeight,
+        name: file.name,
+        contentType: "pdf",
+        contentSource: uploadResponse.id,
+        contentState: contentState as unknown as Record<string, unknown>,
+      });
+
+      console.log(
+        "[PDFImporter] Created single multi-page element",
+        "| type:", element.type,
+        "| id:", element.id,
+        "| contentType:", element.contentType,
+        "| totalPages:", pdfDoc.numPages,
+        "| size:", pageWidth, "x", totalHeight,
+      );
+
+      // 6. Update Excalidraw scene
       const currentElements = this.excalidrawAPI.getSceneElements();
-      const allElements = syncInvalidIndices([...currentElements, ...elements]);
+      const allElements = syncInvalidIndices([...currentElements, element]);
+
       this.excalidrawAPI.updateScene({
         elements: allElements,
       });
 
-      // 6. Save scene to backend
+      // 7. Save scene to backend
       await this.saveScene(uploadResponse.id, allElements, {});
     } catch (error) {
       console.error("Failed to import PDF:", error);
@@ -170,7 +194,6 @@ export class PDFImporter {
       }
     } catch (error) {
       console.warn("Failed to save scene:", error);
-      // Don't throw - saving is optional, import can still succeed
     }
   }
 

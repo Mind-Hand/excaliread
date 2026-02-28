@@ -203,6 +203,55 @@ export class ContentFrameEventRouter {
   }
 
   /**
+   * Route a copy event to the active content frame's plugin.
+   * Returns the text to copy, or null if the plugin doesn't handle it.
+   */
+  static routeCopy(
+    elements: readonly ExcalidrawElement[],
+    appState: AppState,
+  ): string | null {
+    const element = ContentFrameEventRouter.getActiveElement(
+      elements,
+      appState,
+    );
+    if (!element) {
+      return null;
+    }
+
+    const plugin = pluginRegistry.get(element.contentType);
+    if (!plugin?.onCopy) {
+      return null;
+    }
+
+    return plugin.onCopy(element);
+  }
+
+  /**
+   * Route a wheel event to the active content frame's plugin.
+   * Returns true if the event was consumed by the plugin.
+   */
+  static routeWheel(
+    elements: readonly ExcalidrawElement[],
+    appState: AppState,
+    deltaY: number,
+  ): boolean {
+    const element = ContentFrameEventRouter.getActiveElement(
+      elements,
+      appState,
+    );
+    if (!element) {
+      return false;
+    }
+
+    const plugin = pluginRegistry.get(element.contentType);
+    if (!plugin?.onWheel) {
+      return false;
+    }
+
+    return plugin.onWheel(element, deltaY);
+  }
+
+  /**
    * Render visual feedback for active Content mode:
    * - Blue highlight border
    * - Shadow

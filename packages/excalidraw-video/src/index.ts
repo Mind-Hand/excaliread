@@ -8,5 +8,8 @@ export {
   setVideoRenderCallback,
   isYouTubeUrl,
   extractYouTubeVideoId,
+  isBilibiliUrl,
+  extractBilibiliBvid,
+  extractBilibiliPage,
 } from "./VideoContentPlugin";
 export type { VideoContentState } from "./VideoContentPlugin";

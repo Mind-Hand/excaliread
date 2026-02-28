@@ -4,9 +4,10 @@
  *
  * Uses the Frame Plugin Architecture: each video becomes a "contentframe" element
  * rendered dynamically by VideoContentPlugin via HTMLVideoElement (direct URLs)
- * or iframe overlay (YouTube).
+ * or iframe overlay (YouTube/Bilibili).
  *
  * YouTube videos get their title fetched via oEmbed API.
+ * Bilibili videos get their title fetched via Bilibili Web API.
  * Direct video URLs (MP4, WebM, OGG) do not display a title.
  */
 
@@ -15,6 +16,9 @@ import { newContentFrameElement } from "@excaliread/element";
 import {
   isYouTubeUrl,
   extractYouTubeVideoId,
+  isBilibiliUrl,
+  extractBilibiliBvid,
+  extractBilibiliPage,
 } from "@excaliread/excalidraw-video";
 
 import type { VideoContentState } from "@excaliread/excalidraw-video";
@@ -24,6 +28,7 @@ import type { ExcalidrawImperativeAPI } from "@excaliread/excalidraw/types";
 const DEFAULT_VIDEO_WIDTH = 640;
 const DEFAULT_VIDEO_HEIGHT = 396; // 640 * 9/16 + 36 (control bar)
 const DEFAULT_YOUTUBE_HEIGHT = 428; // 640 * 9/16 + 36 (control bar) + 32 (title bar)
+const DEFAULT_BILIBILI_HEIGHT = 428; // Same as YouTube: 640 * 9/16 + 36 + 32
 
 const BACKEND_URL =
   (import.meta as any).env?.VITE_APP_BACKEND_URL || "http://localhost:8000";
@@ -48,24 +53,49 @@ async function fetchYouTubeTitle(url: string): Promise<string | null> {
   }
 }
 
+/**
+ * Fetch Bilibili video title via Bilibili Web API.
+ * Returns null if fetch fails.
+ */
+async function fetchBilibiliTitle(bvid: string): Promise<string | null> {
+  try {
+    const apiUrl = `https://api.bilibili.com/x/web-interface/view?bvid=${bvid}`;
+    const response = await fetch(apiUrl);
+    if (!response.ok) {
+      return null;
+    }
+    const data = await response.json();
+    if (data.code === 0 && data.data?.title) {
+      return data.data.title;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export class VideoImporter {
   constructor(private excalidrawAPI: ExcalidrawImperativeAPI) {}
 
   /**
    * Embed a video URL using the ContentFrame plugin architecture.
-   * 1. Detect if URL is YouTube or direct video
+   * 1. Detect if URL is YouTube, Bilibili, or direct video
    * 2. For YouTube: fetch title via oEmbed, extract video ID
-   * 3. Create ContentFrame element with contentType "video"
-   * 4. Insert into canvas
-   * 5. Save video record to backend
+   * 3. For Bilibili: fetch title via API, extract BV ID
+   * 4. Create ContentFrame element with contentType "video"
+   * 5. Insert into canvas
+   * 6. Save video record to backend
    */
   async importVideo(url: string): Promise<void> {
     try {
       console.log("[VideoImporter] importVideo called with URL:", url);
       const isYT = isYouTubeUrl(url);
-      console.log("[VideoImporter] isYouTube:", isYT);
+      const isBili = !isYT && isBilibiliUrl(url);
+      console.log("[VideoImporter] isYouTube:", isYT, "isBilibili:", isBili);
       let title: string | undefined;
       let youtubeVideoId: string | undefined;
+      let bilibiliBvid: string | undefined;
+      let bilibiliPage: number | undefined;
 
       if (isYT) {
         youtubeVideoId = extractYouTubeVideoId(url) || undefined;
@@ -75,6 +105,15 @@ export class VideoImporter {
         // Fetch YouTube title
         const fetchedTitle = await fetchYouTubeTitle(url);
         title = fetchedTitle || undefined;
+      } else if (isBili) {
+        bilibiliBvid = extractBilibiliBvid(url) || undefined;
+        if (!bilibiliBvid) {
+          throw new Error("无法解析 Bilibili 视频 BV 号");
+        }
+        bilibiliPage = extractBilibiliPage(url);
+        // Fetch Bilibili title
+        const fetchedTitle = await fetchBilibiliTitle(bilibiliBvid);
+        title = fetchedTitle || undefined;
       }
 
       const contentState: VideoContentState = {
@@ -82,9 +121,12 @@ export class VideoImporter {
         currentTime: 0,
         isPlaying: false,
         volume: 1,
-        muted: isYT, // YouTube iframes manage their own audio; direct videos should have audio enabled
+        muted: isYT || isBili, // iframe-based players manage their own audio
         isYouTube: isYT,
         youtubeVideoId,
+        isBilibili: isBili,
+        bilibiliBvid,
+        bilibiliPage,
         title,
       };
 
@@ -94,7 +136,11 @@ export class VideoImporter {
         x: 100,
         y: 100,
         width: DEFAULT_VIDEO_WIDTH,
-        height: isYT ? DEFAULT_YOUTUBE_HEIGHT : DEFAULT_VIDEO_HEIGHT,
+        height: isYT
+          ? DEFAULT_YOUTUBE_HEIGHT
+          : isBili
+            ? DEFAULT_BILIBILI_HEIGHT
+            : DEFAULT_VIDEO_HEIGHT,
         name: title || "Video",
         contentType: "video",
         contentSource: url,
@@ -110,7 +156,7 @@ export class VideoImporter {
       });
 
       // Save video record to backend (fire-and-forget)
-      this.saveVideoToBackend(url, title, isYT, youtubeVideoId).catch((err) => {
+      this.saveVideoToBackend(url, title, isYT, youtubeVideoId, isBili, bilibiliBvid).catch((err) => {
         console.warn("Failed to save video to backend:", err);
       });
     } catch (error) {
@@ -124,6 +170,8 @@ export class VideoImporter {
     title: string | undefined,
     isYouTube: boolean,
     youtubeVideoId: string | undefined,
+    isBilibili: boolean,
+    bilibiliBvid: string | undefined,
   ): Promise<void> {
     const response = await fetch(`${BACKEND_URL}/api/videos/`, {
       method: "POST",
@@ -133,6 +181,8 @@ export class VideoImporter {
         title: title || null,
         is_youtube: isYouTube,
         youtube_video_id: youtubeVideoId || null,
+        is_bilibili: isBilibili,
+        bilibili_bvid: bilibiliBvid || null,
       }),
     });
     if (!response.ok) {

@@ -1,11 +1,12 @@
 /**
  * VideoContentPlugin — ContentPlugin implementation for video embedding.
  *
- * Supports two video source types:
+ * Supports three video source types:
  * - **Direct URLs** (MP4, WebM, OGG): Rendered via HTMLVideoElement + canvas drawImage()
  * - **YouTube URLs**: Rendered via iframe overlay (similar to WebpageContentPlugin)
+ * - **Bilibili URLs**: Rendered via iframe overlay with Bilibili embedded player
  *
- * YouTube videos display their title above the player. Direct URLs do not show a title.
+ * YouTube/Bilibili videos display their title above the player. Direct URLs do not show a title.
  */
 import type { ExcalidrawContentFrameElement } from "@excaliread/element/types";
 import type {
@@ -29,12 +30,18 @@ export interface VideoContentState {
   muted?: boolean;
   /** Poster image URL for preview */
   posterUrl?: string;
-  /** Video title (only set for YouTube videos) */
+  /** Video title (only set for YouTube/Bilibili videos) */
   title?: string;
   /** Whether this is a YouTube video */
   isYouTube?: boolean;
   /** YouTube video ID (extracted from URL) */
   youtubeVideoId?: string;
+  /** Whether this is a Bilibili video */
+  isBilibili?: boolean;
+  /** Bilibili video BV ID (extracted from URL) */
+  bilibiliBvid?: string;
+  /** Bilibili video page number (for multi-part videos, defaults to 1) */
+  bilibiliPage?: number;
 }
 
 // --- YouTube URL detection & helpers ---
@@ -59,12 +66,68 @@ function getYouTubeThumbnailUrl(videoId: string): string {
   return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
 }
 
+// --- Bilibili URL detection & helpers ---
+
+const BILIBILI_REGEX =
+  /bilibili\.com\/video\/(BV[a-zA-Z0-9]{10})/;
+
+const BILIBILI_SHORT_REGEX =
+  /b23\.tv\/([a-zA-Z0-9]+)/;
+
+export function isBilibiliUrl(url: string): boolean {
+  return BILIBILI_REGEX.test(url) || BILIBILI_SHORT_REGEX.test(url);
+}
+
+export function extractBilibiliBvid(url: string): string | null {
+  const match = url.match(BILIBILI_REGEX);
+  if (match) {
+    return match[1];
+  }
+  // b23.tv short links redirect to full URL; we can't resolve here,
+  // but if the user pastes a full URL after redirect it will match above.
+  return null;
+}
+
+/**
+ * Extract the page number (?p=N) from a Bilibili URL. Defaults to 1.
+ */
+export function extractBilibiliPage(url: string): number {
+  const match = url.match(/[?&]p=(\d+)/);
+  return match ? parseInt(match[1], 10) : 1;
+}
+
+function getBilibiliEmbedUrl(bvid: string, page: number = 1, autoplay: boolean = false): string {
+  return `https://player.bilibili.com/player.html?bvid=${bvid}&page=${page}&high_quality=1&danmaku=0&autoplay=${autoplay ? 1 : 0}`;
+}
+
+/**
+ * Send a play/pause command to the Bilibili embedded player.
+ *
+ * Bilibili's player.html exposes `window.player` with `.play()` / `.pause()`.
+ * Because the iframe has `sandbox="allow-scripts allow-same-origin"`, we can
+ * reach into `contentWindow.player` directly. If the cross-origin policy blocks
+ * us (e.g. different protocol), we fall back silently.
+ */
+function sendBilibiliCommand(
+  iframe: HTMLIFrameElement,
+  command: "play" | "pause",
+): void {
+  try {
+    const win = iframe.contentWindow as any;
+    if (win?.player && typeof win.player[command] === "function") {
+      win.player[command]();
+    }
+  } catch {
+    // Cross-origin restriction — ignored
+  }
+}
+
 /** Control bar configuration */
 const CONTROL_BAR_HEIGHT = 36;
 const CONTROL_BAR_BG = "rgba(0, 0, 0, 0.7)";
 const CONTROL_BAR_FG = "#ffffff";
 
-/** Title bar height for YouTube videos */
+/** Title bar height for YouTube/Bilibili videos */
 const TITLE_BAR_HEIGHT = 32;
 
 /** Map of element ID to managed video element (for direct URLs) */
@@ -76,22 +139,29 @@ const videoMap = new Map<
 /** Map of element ID to managed iframe element (for YouTube) */
 const youtubeIframeMap = new Map<string, HTMLIFrameElement>();
 
-/** Map of element ID to thumbnail Image (for YouTube canvas preview) */
+/** Map of element ID to managed iframe element (for Bilibili) */
+const bilibiliIframeMap = new Map<string, HTMLIFrameElement>();
+
+/** Map of element ID to thumbnail Image (for YouTube/Bilibili canvas preview) */
 const thumbnailMap = new Map<string, HTMLImageElement>();
 
 /** Track which element is currently active (in Content mode) */
-let activeYouTubeElementId: string | null = null;
+let activeIframeElementId: string | null = null;
+
+/** Track whether a direct video was playing when deactivated, so we can resume on re-activate */
+const wasPlayingBeforeDeactivate = new Set<string>();
 
 /**
- * Position and size a YouTube iframe to overlay the canvas element.
+ * Position and size an iframe (YouTube or Bilibili) to overlay the canvas element.
  * Uses sceneCoordsToViewportCoords to convert from scene space to screen space.
  */
-function syncYouTubeIframePosition(
+function syncIframePosition(
   element: ExcalidrawContentFrameElement,
   appState: Pick<AppState, "zoom" | "offsetLeft" | "offsetTop" | "scrollX" | "scrollY">,
   state: VideoContentState,
 ): void {
-  const iframe = youtubeIframeMap.get(element.id);
+  const iframe =
+    youtubeIframeMap.get(element.id) || bilibiliIframeMap.get(element.id);
   if (!iframe) {
     return;
   }
@@ -139,10 +209,21 @@ export const VideoContentPlugin: ContentPlugin = {
         mountYouTubeVideo(element, state).then(() => requestRender?.(element.id));
       }
       // Sync iframe position on every render (handles scroll/zoom changes)
-      if (activeYouTubeElementId === element.id) {
-        syncYouTubeIframePosition(element, appState, state);
+      if (activeIframeElementId === element.id) {
+        syncIframePosition(element, appState, state);
       }
       renderYouTubeVideo(element, context, state, appState);
+    } else if (state.isBilibili && state.bilibiliBvid) {
+      // Self-mount: if thumbnail/iframe not loaded yet, trigger mount
+      if (!thumbnailMap.has(element.id) && !bilibiliIframeMap.has(element.id)) {
+        console.log("[VideoPlugin] render: Bilibili not mounted, triggering mount for", element.id);
+        mountBilibiliVideo(element, state).then(() => requestRender?.(element.id));
+      }
+      // Sync iframe position on every render (handles scroll/zoom changes)
+      if (activeIframeElementId === element.id) {
+        syncIframePosition(element, appState, state);
+      }
+      renderBilibiliVideo(element, context, state, appState);
     } else {
       // Self-mount: if video element not in videoMap, trigger mount
       if (!videoMap.has(element.id) && state.url) {
@@ -175,6 +256,8 @@ export const VideoContentPlugin: ContentPlugin = {
 
     if (state.isYouTube && state.youtubeVideoId) {
       await mountYouTubeVideo(element, state);
+    } else if (state.isBilibili && state.bilibiliBvid) {
+      await mountBilibiliVideo(element, state);
     } else {
       await mountDirectVideo(element, state);
     }
@@ -191,8 +274,19 @@ export const VideoContentPlugin: ContentPlugin = {
         youtubeIframeMap.delete(element.id);
       }
       thumbnailMap.delete(element.id);
-      if (activeYouTubeElementId === element.id) {
-        activeYouTubeElementId = null;
+      if (activeIframeElementId === element.id) {
+        activeIframeElementId = null;
+      }
+    } else if (state.isBilibili) {
+      // Unmount Bilibili iframe
+      const iframe = bilibiliIframeMap.get(element.id);
+      if (iframe) {
+        iframe.remove();
+        bilibiliIframeMap.delete(element.id);
+      }
+      thumbnailMap.delete(element.id);
+      if (activeIframeElementId === element.id) {
+        activeIframeElementId = null;
       }
     } else {
       // Unmount direct video
@@ -206,6 +300,7 @@ export const VideoContentPlugin: ContentPlugin = {
         entry.video.load();
         videoMap.delete(element.id);
       }
+      wasPlayingBeforeDeactivate.delete(element.id);
     }
   },
 
@@ -215,11 +310,31 @@ export const VideoContentPlugin: ContentPlugin = {
       // Content mode: position and show iframe overlay
       const iframe = youtubeIframeMap.get(element.id);
       if (iframe && appState) {
-        syncYouTubeIframePosition(element, appState, state);
+        syncIframePosition(element, appState, state);
         iframe.style.display = "block";
         iframe.style.pointerEvents = "auto";
         iframe.style.zIndex = "1000";
-        activeYouTubeElementId = element.id;
+        activeIframeElementId = element.id;
+      }
+    } else if (state.isBilibili) {
+      // Content mode: show Bilibili iframe and resume playback
+      const iframe = bilibiliIframeMap.get(element.id);
+      if (iframe && appState) {
+        syncIframePosition(element, appState, state);
+        iframe.style.display = "block";
+        iframe.style.pointerEvents = "auto";
+        iframe.style.zIndex = "1000";
+        activeIframeElementId = element.id;
+        // Resume playback via the player API inside the iframe
+        sendBilibiliCommand(iframe, "play");
+      }
+    } else {
+      // Content mode: resume direct video if it was playing before deactivation
+      const entry = videoMap.get(element.id);
+      if (entry && wasPlayingBeforeDeactivate.has(element.id)) {
+        wasPlayingBeforeDeactivate.delete(element.id);
+        entry.video.play();
+        startPlaybackLoop(element.id);
       }
     }
   },
@@ -233,13 +348,25 @@ export const VideoContentPlugin: ContentPlugin = {
         iframe.style.pointerEvents = "none";
         iframe.style.display = "none";
       }
-      activeYouTubeElementId = null;
+      activeIframeElementId = null;
+    } else if (state.isBilibili) {
+      // Canvas mode: pause Bilibili playback, then hide
+      const iframe = bilibiliIframeMap.get(element.id);
+      if (iframe) {
+        sendBilibiliCommand(iframe, "pause");
+        iframe.style.pointerEvents = "none";
+        iframe.style.display = "none";
+      }
+      activeIframeElementId = null;
     } else {
-      // Canvas mode: pause direct video if playing
+      // Canvas mode: pause direct video if playing, remember it was playing
       const entry = videoMap.get(element.id);
       if (entry && !entry.video.paused) {
+        wasPlayingBeforeDeactivate.add(element.id);
         stopPlaybackLoop(element.id);
         entry.video.pause();
+      } else {
+        wasPlayingBeforeDeactivate.delete(element.id);
       }
     }
   },
@@ -254,8 +381,8 @@ export const VideoContentPlugin: ContentPlugin = {
       "localY:", event.localY, "elementSize:", element.width, "x", element.height,
       "isYouTube:", state.isYouTube);
 
-    // YouTube videos are handled entirely by the iframe in Content mode
-    if (state.isYouTube) {
+    // YouTube/Bilibili videos are handled entirely by the iframe in Content mode
+    if (state.isYouTube || state.isBilibili) {
       return true; // consume event so we don't exit content mode
     }
 
@@ -520,6 +647,181 @@ function drawYouTubeTitleBar(
   context.fillText(displayTitle, titleX, TITLE_BAR_HEIGHT / 2);
 }
 
+// --- Bilibili rendering ---
+
+function renderBilibiliVideo(
+  element: ExcalidrawContentFrameElement,
+  context: CanvasRenderingContext2D,
+  state: VideoContentState,
+  appState: StaticCanvasAppState,
+): void {
+  const isDark = appState.theme === "dark";
+
+  // Draw title bar (Bilibili videos show their title)
+  if (state.title) {
+    drawBilibiliTitleBar(element, context, state.title, isDark);
+  }
+
+  const contentY = state.title ? TITLE_BAR_HEIGHT : 0;
+  const contentHeight = element.height - contentY;
+
+  // Black background
+  context.fillStyle = "#000000";
+  context.fillRect(0, contentY, element.width, contentHeight);
+
+  // Try to draw Bilibili thumbnail
+  const thumbnail = thumbnailMap.get(element.id);
+  if (thumbnail && thumbnail.complete && thumbnail.naturalWidth > 0) {
+    const imgAspect = thumbnail.naturalWidth / thumbnail.naturalHeight;
+    const frameAspect = element.width / contentHeight;
+
+    let drawWidth = element.width;
+    let drawHeight = contentHeight;
+    let drawX = 0;
+    let drawY = contentY;
+
+    if (imgAspect > frameAspect) {
+      drawHeight = drawWidth / imgAspect;
+      drawY = contentY + (contentHeight - drawHeight) / 2;
+    } else {
+      drawWidth = drawHeight * imgAspect;
+      drawX = (element.width - drawWidth) / 2;
+    }
+
+    context.drawImage(thumbnail, drawX, drawY, drawWidth, drawHeight);
+
+    // Semi-transparent overlay
+    context.fillStyle = "rgba(0, 0, 0, 0.3)";
+    context.fillRect(0, contentY, element.width, contentHeight);
+  }
+
+  // Draw play button overlay (Bilibili style - cyan/pink)
+  const centerX = element.width / 2;
+  const centerY = contentY + contentHeight / 2;
+  const btnSize = Math.min(60, element.width / 6, contentHeight / 4);
+
+  // Bilibili brand pink rounded rect background
+  const btnW = btnSize * 1.4;
+  const btnH = btnSize;
+  const btnRadius = btnSize * 0.15;
+  context.fillStyle = "#00a1d6"; // Bilibili brand blue
+  context.beginPath();
+  context.moveTo(centerX - btnW / 2 + btnRadius, centerY - btnH / 2);
+  context.lineTo(centerX + btnW / 2 - btnRadius, centerY - btnH / 2);
+  context.quadraticCurveTo(
+    centerX + btnW / 2,
+    centerY - btnH / 2,
+    centerX + btnW / 2,
+    centerY - btnH / 2 + btnRadius,
+  );
+  context.lineTo(centerX + btnW / 2, centerY + btnH / 2 - btnRadius);
+  context.quadraticCurveTo(
+    centerX + btnW / 2,
+    centerY + btnH / 2,
+    centerX + btnW / 2 - btnRadius,
+    centerY + btnH / 2,
+  );
+  context.lineTo(centerX - btnW / 2 + btnRadius, centerY + btnH / 2);
+  context.quadraticCurveTo(
+    centerX - btnW / 2,
+    centerY + btnH / 2,
+    centerX - btnW / 2,
+    centerY + btnH / 2 - btnRadius,
+  );
+  context.lineTo(centerX - btnW / 2, centerY - btnH / 2 + btnRadius);
+  context.quadraticCurveTo(
+    centerX - btnW / 2,
+    centerY - btnH / 2,
+    centerX - btnW / 2 + btnRadius,
+    centerY - btnH / 2,
+  );
+  context.closePath();
+  context.fill();
+
+  // White play triangle
+  const triSize = btnSize * 0.35;
+  context.fillStyle = "#ffffff";
+  context.beginPath();
+  context.moveTo(centerX - triSize * 0.4, centerY - triSize);
+  context.lineTo(centerX + triSize * 0.8, centerY);
+  context.lineTo(centerX - triSize * 0.4, centerY + triSize);
+  context.closePath();
+  context.fill();
+
+  // Hint text
+  const hintFontSize = Math.min(12, element.width / 30);
+  context.fillStyle = "rgba(255, 255, 255, 0.7)";
+  context.font = `${hintFontSize}px sans-serif`;
+  context.textAlign = "center";
+  context.textBaseline = "top";
+  context.fillText(
+    "双击进入播放模式",
+    centerX,
+    centerY + btnH / 2 + 10,
+  );
+}
+
+function drawBilibiliTitleBar(
+  element: ExcalidrawContentFrameElement,
+  context: CanvasRenderingContext2D,
+  title: string,
+  isDark: boolean,
+): void {
+  // Title bar background
+  context.fillStyle = isDark ? "#282828" : "#f9f9f9";
+  context.fillRect(0, 0, element.width, TITLE_BAR_HEIGHT);
+
+  // Bottom border
+  context.strokeStyle = isDark ? "#404040" : "#e0e0e0";
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(0, TITLE_BAR_HEIGHT - 0.5);
+  context.lineTo(element.width, TITLE_BAR_HEIGHT - 0.5);
+  context.stroke();
+
+  // Bilibili icon (small cyan rectangle with "B" text)
+  const iconX = 10;
+  const iconY = TITLE_BAR_HEIGHT / 2 - 6;
+  context.fillStyle = "#00a1d6"; // Bilibili brand blue
+  context.beginPath();
+  context.moveTo(iconX + 2, iconY);
+  context.lineTo(iconX + 14, iconY);
+  context.quadraticCurveTo(iconX + 16, iconY, iconX + 16, iconY + 2);
+  context.lineTo(iconX + 16, iconY + 10);
+  context.quadraticCurveTo(iconX + 16, iconY + 12, iconX + 14, iconY + 12);
+  context.lineTo(iconX + 2, iconY + 12);
+  context.quadraticCurveTo(iconX, iconY + 12, iconX, iconY + 10);
+  context.lineTo(iconX, iconY + 2);
+  context.quadraticCurveTo(iconX, iconY, iconX + 2, iconY);
+  context.closePath();
+  context.fill();
+
+  // "B" letter in icon
+  context.fillStyle = "#ffffff";
+  context.font = "bold 8px sans-serif";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText("B", iconX + 8, iconY + 6);
+
+  // Title text
+  const titleX = iconX + 22;
+  const titleMaxWidth = element.width - titleX - 10;
+  const fontSize = Math.min(12, TITLE_BAR_HEIGHT * 0.4);
+  context.fillStyle = isDark ? "#ffffff" : "#0f0f0f";
+  context.font = `500 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+  context.textAlign = "left";
+  context.textBaseline = "middle";
+
+  let displayTitle = title;
+  while (
+    context.measureText(displayTitle).width > titleMaxWidth &&
+    displayTitle.length > 3
+  ) {
+    displayTitle = `${displayTitle.slice(0, -4)}...`;
+  }
+  context.fillText(displayTitle, titleX, TITLE_BAR_HEIGHT / 2);
+}
+
 // --- Direct video rendering ---
 
 function renderDirectVideo(
@@ -633,6 +935,63 @@ async function mountYouTubeVideo(
     );
     document.body.appendChild(iframe);
     youtubeIframeMap.set(element.id, iframe);
+  }
+}
+
+async function mountBilibiliVideo(
+  element: ExcalidrawContentFrameElement,
+  state: VideoContentState,
+): Promise<void> {
+  if (!state.bilibiliBvid) {
+    return;
+  }
+
+  // Load thumbnail for canvas preview via Bilibili API
+  if (!thumbnailMap.has(element.id)) {
+    try {
+      const apiUrl = `https://api.bilibili.com/x/web-interface/view?bvid=${state.bilibiliBvid}`;
+      const response = await fetch(apiUrl);
+      if (response.ok) {
+        const data = await response.json();
+        if (data.code === 0 && data.data?.pic) {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          // Bilibili cover images may need proxy; try direct first
+          img.src = data.data.pic;
+          thumbnailMap.set(element.id, img);
+
+          await new Promise<void>((resolve) => {
+            img.onload = () => {
+              requestRender?.(element.id);
+              resolve();
+            };
+            img.onerror = () => resolve();
+          });
+        }
+      }
+    } catch {
+      // Thumbnail fetch failed — not critical, continue without it
+      console.warn("[VideoPlugin] Failed to fetch Bilibili thumbnail for", state.bilibiliBvid);
+    }
+  }
+
+  // Create iframe (hidden until Content mode is activated)
+  if (!bilibiliIframeMap.has(element.id)) {
+    const iframe = document.createElement("iframe");
+    iframe.src = getBilibiliEmbedUrl(state.bilibiliBvid, state.bilibiliPage || 1);
+    iframe.style.border = "none";
+    iframe.style.position = "absolute";
+    iframe.style.pointerEvents = "none";
+    iframe.style.display = "none";
+    iframe.allow =
+      "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
+    iframe.allowFullscreen = true;
+    iframe.setAttribute(
+      "sandbox",
+      "allow-scripts allow-same-origin allow-popups allow-presentation",
+    );
+    document.body.appendChild(iframe);
+    bilibiliIframeMap.set(element.id, iframe);
   }
 }
 

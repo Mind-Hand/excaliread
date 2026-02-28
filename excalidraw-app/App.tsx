@@ -7,7 +7,7 @@ import {
   useEditorInterface,
   pluginRegistry,
 } from "@excaliread/excalidraw";
-import { PDFContentPlugin } from "@excaliread/excalidraw-pdf";
+import { PDFContentPlugin, setPdfRenderCallback } from "@excaliread/excalidraw-pdf";
 import { WebpageContentPlugin } from "@excaliread/excalidraw-webpage";
 import { VideoContentPlugin, setVideoRenderCallback } from "@excaliread/excalidraw-video";
 import { trackEvent } from "@excaliread/excalidraw/analytics";
@@ -443,9 +443,9 @@ const ExcalidrawWrapper = () => {
   //    with the existing elements to trigger replaceAllElements → triggerUpdate
   useEffect(() => {
     if (excalidrawAPI) {
-      setVideoRenderCallback((elementId?: string) => {
-        // Invalidate the canvas cache for the specific video element
-        // so the next render calls plugin.render() with fresh video frame
+      const renderCallback = (elementId?: string) => {
+        // Invalidate the canvas cache for the specific element
+        // so the next render calls plugin.render() with fresh content
         if (elementId) {
           const elements = excalidrawAPI.getSceneElementsIncludingDeleted();
           const element = elements.find((el) => el.id === elementId);
@@ -462,10 +462,14 @@ const ExcalidrawWrapper = () => {
           elements,
           captureUpdate: CaptureUpdateAction.NEVER,
         });
-      });
+      };
+
+      setVideoRenderCallback(renderCallback);
+      setPdfRenderCallback(renderCallback);
     }
     return () => {
       setVideoRenderCallback(() => {});
+      setPdfRenderCallback(() => {});
     };
   }, [excalidrawAPI]);
 
